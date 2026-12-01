@@ -1533,3 +1533,64 @@ button:disabled {
     grid-template-columns: 1fr;
   }
 }
+
+/* Gestión de sucursales (UC1-UC4) */
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+td .action-row {
+  justify-content: flex-start;
+  margin-top: 0;
+}
+.inline-select {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 9px 12px;
+}
+.status-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-size: 0.78rem;
+  border: 1px solid var(--line);
+}
+.status-badge.ok {
+  color: var(--lime);
+  border-color: var(--lime);
+}
+.status-badge.off {
+  color: #ffcebd;
+  border-color: #a9654b;
+}
+.field-error {
+  color: #ffcebd;
+  font-size: 0.8rem;
+}
+.form-message.success {
+  color: var(--lime);
+  border-color: var(--lime);
+}
+.notice-box {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 4px 14px;
+  margin: 12px 0;
+  background: #10231d;
+}
+.check-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 10px 0;
+  color: var(--text);
+}
+.check-row input {
+  margin-top: 5px;
+}

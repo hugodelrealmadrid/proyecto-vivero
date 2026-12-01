@@ -6,4 +6,5 @@
  * El equipo implementará aquí formularios, operaciones, API y permisos.
  */
 import Users from "./personal/Users.jsx";
-export const moduleComponents = { usuario: Users };
+import Sucursales from "./sucursales/Sucursales.jsx"; // Mapache: UC1-UC4 (Keyra)
+export const moduleComponents = { usuario: Users, sucursal: Sucursales };

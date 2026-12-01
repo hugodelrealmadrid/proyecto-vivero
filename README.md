@@ -163,3 +163,19 @@ npm run build
 Las pruebas usan una carpeta temporal independiente: no agregan cuentas de prueba adicionales al proyecto.
 
 Entrega local con código fuente y recursos. No requiere servicios externos para ejecutarse.
+
+## Módulo Gestión de sucursales (Mapache · UC1–UC4)
+
+Ubicación: `src/modules/sucursales/` (registrado en `src/modules/registry.jsx` como `sucursal`).
+
+- **UC1** Registrar sucursal · **UC2** Editar datos · **UC3** Dar de baja/desactivar · **UC4** Asignar personal.
+- Reglas: nombre único (sin distinguir mayúsculas), código automático `SUC-001`, estado Activa/Inactiva, validación de teléfono, la baja exige confirmar personal y stock asignados, una sucursal inactiva no admite operaciones, reasignar personal requiere confirmación, todo queda en bitácora.
+
+### Datos
+- **Modo de prueba (por defecto):** sin claves, los datos se guardan en el navegador (`localRepo.js`), con las mismas reglas que SQL.
+- **Supabase:** ejecutar `supabase/sucursales.sql` en el SQL Editor y crear `.env` con
+  `VITE_SUPABASE_URL=...` y `VITE_SUPABASE_ANON_KEY=...`. Las reglas atómicas están en funciones `fn_*` llamadas por `rpc`.
+- Aviso: las políticas RLS del script son solo para desarrollo (acceso abierto a anon); reemplazar al migrar el login a Supabase Auth.
+- Las tablas `empleado`, `material` y `stock_material` son subconjuntos mínimos; unificar con Personal (Code³) y Compras (Mapache UC6–UC12).
+
+Pruebas: `npm test` · Build: `npm run build`.
