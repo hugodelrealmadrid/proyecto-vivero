@@ -6,4 +6,21 @@
  * El equipo implementará aquí formularios, operaciones, API y permisos.
  */
 import Users from "./personal/Users.jsx";
-export const moduleComponents = { usuario: Users };
+// Grupo Mapache · Gestión de sucursales (UC1-UC5)
+import Sucursales from "./sucursales/Sucursales.jsx";
+// Grupo Mapache · Gestión de material y proveedores (UC6-UC12)
+import Proveedores from "./materiales/Proveedores.jsx";
+import Compras, { DetalleCompras } from "./materiales/Compras.jsx";
+import { Alertas, Materiales, Movimientos, Stock } from "./materiales/Inventario.jsx";
+
+export const moduleComponents = {
+  usuario: Users,
+  sucursal: Sucursales,
+  proveedor: Proveedores,
+  compra: Compras,
+  detalle_compra: DetalleCompras,
+  material: Materiales,
+  stock_material: Stock,
+  movimiento_material: Movimientos,
+  alerta_stock: Alertas,
+};

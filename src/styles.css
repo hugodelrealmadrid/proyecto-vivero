@@ -1533,3 +1533,153 @@ button:disabled {
     grid-template-columns: 1fr;
   }
 }
+
+/* Gestión de sucursales (UC1-UC4) */
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+td .action-row {
+  justify-content: flex-start;
+  margin-top: 0;
+}
+.inline-select {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 9px 12px;
+}
+.status-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-size: 0.78rem;
+  border: 1px solid var(--line);
+}
+.status-badge.ok {
+  color: var(--lime);
+  border-color: var(--lime);
+}
+.status-badge.off {
+  color: #ffcebd;
+  border-color: #a9654b;
+}
+.field-error {
+  color: #ffcebd;
+  font-size: 0.8rem;
+}
+.form-message.success {
+  color: var(--lime);
+  border-color: var(--lime);
+}
+.notice-box {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 4px 14px;
+  margin: 12px 0;
+  background: #10231d;
+}
+.check-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 10px 0;
+  color: var(--text);
+}
+.check-row input {
+  margin-top: 5px;
+}
+
+/* Grupo Mapache: módulos de sucursales y de material y proveedores */
+.status-badge {
+  white-space: nowrap;
+}
+.mapache-toolbar {
+  justify-content: flex-end;
+  margin: 0 0 14px;
+}
+.mapache-modo {
+  margin: 0 0 14px;
+}
+.mapache-modo .text-button {
+  text-decoration: underline;
+  padding: 0;
+}
+.mapache-login {
+  max-width: 420px;
+  padding: 10px 18px 16px;
+}
+.mapache-vacio {
+  padding: 8px 0;
+}
+.mapache-checks {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 14px 12px;
+  margin: 12px 0;
+}
+.mapache-checks legend {
+  padding: 0 6px;
+  color: var(--text);
+}
+.mapache-linea {
+  display: grid;
+  grid-template-columns: minmax(160px, 2fr) minmax(80px, 1fr) minmax(100px, 1fr) auto;
+  gap: 8px;
+  margin: 8px 0;
+}
+.mapache-linea select,
+.mapache-linea input {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 9px 10px;
+  min-width: 0;
+}
+.mapache-total {
+  text-align: right;
+  font-size: 1.05rem;
+}
+tr.mapache-bajo td {
+  background: rgba(169, 101, 75, 0.14);
+}
+.mapache-comprobante h3,
+.section-panel h3,
+#dialog-content h3 {
+  margin: 18px 0 8px;
+  font-size: 1rem;
+}
+@media (max-width: 640px) {
+  .mapache-linea {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .mapache-comprobante,
+  .mapache-comprobante * {
+    visibility: visible;
+  }
+  .mapache-comprobante {
+    position: absolute;
+    inset: 0;
+    color: #000;
+  }
+}
+.form-field select {
+  background: #10231d;
+  border: 1px solid #4c6b55;
+  border-radius: 9px;
+  color: var(--text);
+  min-height: 47px;
+  padding: 10px 12px;
+  width: 100%;
+}

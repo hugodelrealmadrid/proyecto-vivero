@@ -163,3 +163,35 @@ npm run build
 Las pruebas usan una carpeta temporal independiente: no agregan cuentas de prueba adicionales al proyecto.
 
 Entrega local con código fuente y recursos. No requiere servicios externos para ejecutarse.
+
+## Grupo Mapache · Gestión de sucursales y Gestión de material y proveedores (UC1–UC12)
+
+Todo está en la pestaña **Compras y sucursales** del panel de administración.
+
+| Pestaña | Casos de uso | Componente |
+| --- | --- | --- |
+| Sucursales | UC1 Registrar · UC2 Editar · UC3 Dar de baja · UC4 Asignar personal · UC5 Consultar listado | `src/modules/sucursales/Sucursales.jsx` |
+| Proveedores | UC6 Registrar · UC7 Editar · UC10 Dar de baja | `src/modules/materiales/Proveedores.jsx` |
+| Compras / Detalle de compras | UC8 Registrar compra (total en vivo, comprobante imprimible) | `src/modules/materiales/Compras.jsx` |
+| Materiales | Catálogo de materiales | `src/modules/materiales/Inventario.jsx` |
+| Stock de materiales | UC9 Consultar stock · UC12 Configurar umbral mínimo | `src/modules/materiales/Inventario.jsx` |
+| Movimientos de material | Trazabilidad de entradas y bajas | `src/modules/materiales/Inventario.jsx` |
+| Alertas de stock | UC11 Notificar bajo stock (atender o iniciar compra) | `src/modules/materiales/Inventario.jsx` |
+
+Lógica compartida en `src/modules/mapache/`: `rules.js` (reglas puras), `localRepo.js` (modo de prueba), `supabaseRepo.js` (vivero-db), `repo.js` (elige uno) y `Marco.jsx` (marco, sesión y tablas).
+
+### Modo de prueba (por defecto)
+Sin claves, los datos se guardan en el navegador con las mismas reglas que la base y con datos de ejemplo. El botón «Reiniciar datos de prueba» los restablece.
+
+### Conectar con vivero-db (Supabase)
+1. La cuenta dueña del proyecto ejecuta `supabase/mapache_vivero_db.sql` en el SQL Editor. **Es aditivo**: solo crea funciones `mapache_*`; no modifica tablas, políticas ni funciones de los demás grupos. Reutiliza `registrar_compra`, `atender_alerta`, `v_stock` y la tarea diaria de alertas que ya existen.
+2. Crear `.env` (no se sube a Git):
+   ```
+   VITE_SUPABASE_URL=https://gghyzjdbkvacsryxqltk.supabase.co
+   VITE_SUPABASE_ANON_KEY=<clave anon de Project Settings > API>
+   ```
+3. En cada pestaña de Mapache se inicia sesión con la cuenta del vivero (Supabase Auth). Los permisos vienen de la base: Administrador para sucursales, personal y bajas; Administrador o Supervisor de la sucursal para compras, umbrales y proveedores.
+
+Notas de la base: el personal y los puestos los registra Personal (Code³); el stock se calcula con movimientos inmutables; una compra de un material nuevo en la sucursal crea su stock con umbral 1, ajustable con UC12.
+
+Pruebas: `npm test` · Build: `npm run build`.
