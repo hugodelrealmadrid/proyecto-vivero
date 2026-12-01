@@ -164,18 +164,34 @@ Las pruebas usan una carpeta temporal independiente: no agregan cuentas de prueb
 
 Entrega local con código fuente y recursos. No requiere servicios externos para ejecutarse.
 
-## Módulo Gestión de sucursales (Mapache · UC1–UC4)
+## Grupo Mapache · Gestión de sucursales y Gestión de material y proveedores (UC1–UC12)
 
-Ubicación: `src/modules/sucursales/` (registrado en `src/modules/registry.jsx` como `sucursal`).
+Todo está en la pestaña **Compras y sucursales** del panel de administración.
 
-- **UC1** Registrar sucursal · **UC2** Editar datos · **UC3** Dar de baja/desactivar · **UC4** Asignar personal.
-- Reglas: nombre único (sin distinguir mayúsculas), código automático `SUC-001`, estado Activa/Inactiva, validación de teléfono, la baja exige confirmar personal y stock asignados, una sucursal inactiva no admite operaciones, reasignar personal requiere confirmación, todo queda en bitácora.
+| Pestaña | Casos de uso | Componente |
+| --- | --- | --- |
+| Sucursales | UC1 Registrar · UC2 Editar · UC3 Dar de baja · UC4 Asignar personal · UC5 Consultar listado | `src/modules/sucursales/Sucursales.jsx` |
+| Proveedores | UC6 Registrar · UC7 Editar · UC10 Dar de baja | `src/modules/materiales/Proveedores.jsx` |
+| Compras / Detalle de compras | UC8 Registrar compra (total en vivo, comprobante imprimible) | `src/modules/materiales/Compras.jsx` |
+| Materiales | Catálogo de materiales | `src/modules/materiales/Inventario.jsx` |
+| Stock de materiales | UC9 Consultar stock · UC12 Configurar umbral mínimo | `src/modules/materiales/Inventario.jsx` |
+| Movimientos de material | Trazabilidad de entradas y bajas | `src/modules/materiales/Inventario.jsx` |
+| Alertas de stock | UC11 Notificar bajo stock (atender o iniciar compra) | `src/modules/materiales/Inventario.jsx` |
 
-### Datos
-- **Modo de prueba (por defecto):** sin claves, los datos se guardan en el navegador (`localRepo.js`), con las mismas reglas que SQL.
-- **Supabase:** ejecutar `supabase/sucursales.sql` en el SQL Editor y crear `.env` con
-  `VITE_SUPABASE_URL=...` y `VITE_SUPABASE_ANON_KEY=...`. Las reglas atómicas están en funciones `fn_*` llamadas por `rpc`.
-- Aviso: las políticas RLS del script son solo para desarrollo (acceso abierto a anon); reemplazar al migrar el login a Supabase Auth.
-- Las tablas `empleado`, `material` y `stock_material` son subconjuntos mínimos; unificar con Personal (Code³) y Compras (Mapache UC6–UC12).
+Lógica compartida en `src/modules/mapache/`: `rules.js` (reglas puras), `localRepo.js` (modo de prueba), `supabaseRepo.js` (vivero-db), `repo.js` (elige uno) y `Marco.jsx` (marco, sesión y tablas).
+
+### Modo de prueba (por defecto)
+Sin claves, los datos se guardan en el navegador con las mismas reglas que la base y con datos de ejemplo. El botón «Reiniciar datos de prueba» los restablece.
+
+### Conectar con vivero-db (Supabase)
+1. La cuenta dueña del proyecto ejecuta `supabase/mapache_vivero_db.sql` en el SQL Editor. **Es aditivo**: solo crea funciones `mapache_*`; no modifica tablas, políticas ni funciones de los demás grupos. Reutiliza `registrar_compra`, `atender_alerta`, `v_stock` y la tarea diaria de alertas que ya existen.
+2. Crear `.env` (no se sube a Git):
+   ```
+   VITE_SUPABASE_URL=https://gghyzjdbkvacsryxqltk.supabase.co
+   VITE_SUPABASE_ANON_KEY=<clave anon de Project Settings > API>
+   ```
+3. En cada pestaña de Mapache se inicia sesión con la cuenta del vivero (Supabase Auth). Los permisos vienen de la base: Administrador para sucursales, personal y bajas; Administrador o Supervisor de la sucursal para compras, umbrales y proveedores.
+
+Notas de la base: el personal y los puestos los registra Personal (Code³); el stock se calcula con movimientos inmutables; una compra de un material nuevo en la sucursal crea su stock con umbral 1, ajustable con UC12.
 
 Pruebas: `npm test` · Build: `npm run build`.
