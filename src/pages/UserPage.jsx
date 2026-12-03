@@ -40,8 +40,9 @@ const userSections = [
   },
 ];
 export default function UserPage({ sectionKey }) {
-  const { user } = useAuth();
-  const section = userSections.find((s) => s.key === sectionKey);
+  const { user, usaSupabase } = useAuth();
+  const secciones = usaSupabase ? [...userSections, { key: "compras", name: "Mis compras", icon: "cart", fields: [] }] : userSections;
+  const section = secciones.find((s) => s.key === sectionKey);
   if (sectionKey && !section)
     return (
       <>
@@ -79,7 +80,7 @@ export default function UserPage({ sectionKey }) {
         <a href="#usuarios" className={!section ? "active" : ""}>
           Resumen
         </a>
-        {userSections.map((s) => (
+        {secciones.map((s) => (
           <a
             key={s.key}
             href={`#usuarios/${s.key}`}
@@ -133,7 +134,7 @@ export default function UserPage({ sectionKey }) {
       ) : (
         <>
           <section className="module-grid user-grid">
-            {userSections.map((s) => (
+            {secciones.map((s) => (
               <article className="module-card" key={s.key}>
                 <div className="card-title">
                   <Icon name={s.icon} />

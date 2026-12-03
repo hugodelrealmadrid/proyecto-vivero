@@ -90,7 +90,8 @@ export function Marco({ titulo, descripcion, acciones, children }) {
 
 export function Estado({ valor }) {
   const ok = ["ACTIVA", "ACTIVO", "REGISTRADA", "CERRADA"].includes(valor);
-  const texto = String(valor ?? "").charAt(0) + String(valor ?? "").slice(1).toLowerCase();
+  const estado = String(valor ?? "").replaceAll("_", " ");
+  const texto = estado.charAt(0) + estado.slice(1).toLowerCase();
   return <span className={`status-badge ${ok ? "ok" : "off"}`}>{texto}</span>;
 }
 

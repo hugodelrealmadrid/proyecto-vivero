@@ -85,6 +85,7 @@ export const modules = [
         "ID,Entrega,Motivo,Fecha y hora,Registrada por",
       ],
       ["reclamo", "Reclamos", "ID,Entrega,Descripción,Fecha"],
+      ["reporte_entregas", "Reporte de entregas", "Entrega,Pedido,Sucursal,Estado,Fecha"],
     ],
   },
   {

@@ -102,9 +102,24 @@ export function createSupabaseRepo(client) {
     }),
     despacharPedido: (id) => rpc("despachar_pedido", { p_pedido: id }),
     confirmarDevolucion: (id, motivo) => rpc("confirmar_devolucion", { p_pedido: id, p_motivo: motivo }),
+    clientesDinamita: () => lista("dinamita_clientes"),
+    guardarCliente: (cliente, datos) => rpc("dinamita_guardar_cliente", {
+      p_cliente: cliente, p_nombres: datos.get("nombres"), p_apellidos: datos.get("apellidos"),
+      p_ci_nit: datos.get("ci_nit"), p_telefono: datos.get("telefono"), p_correo: datos.get("correo"),
+    }),
+    existenciasVenta: (sucursal) => lista("dinamita_existencias_venta", { p_sucursal: sucursal }),
+    ventaDirecta: (sucursal, cliente, items, clave) => rpc("dinamita_venta_directa", {
+      p_sucursal: sucursal, p_cliente: cliente, p_items: items, p_clave: clave,
+    }),
+    historialVentas: () => lista("dinamita_historial_ventas"),
+    reporteEntregas: () => lista("dinamita_reporte_entregas"),
+    listarIncidencias: () => lista("dinamita_incidencias"),
+    registrarIncidencia: (entrega, motivo) => rpc("dinamita_registrar_incidencia", {
+      p_entrega: entrega, p_motivo: motivo,
+    }),
     async catalogoPedidos() {
       const [plantas, sucursales] = await Promise.all([
-        client.from("catalogo_productos").select("id,nombre,precio").order("nombre"),
+        client.from("catalogo_productos").select("id,nombre,precio,especie,descripcion").order("nombre"),
         client.from("catalogo_sucursales").select("id,nombre").order("nombre"),
       ]);
       if (plantas.error || sucursales.error) throw plantas.error || sucursales.error;

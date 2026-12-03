@@ -13,6 +13,7 @@ import Proveedores from "./materiales/Proveedores.jsx";
 import Compras, { DetalleCompras } from "./materiales/Compras.jsx";
 import { Alertas, Materiales, Movimientos, Stock } from "./materiales/Inventario.jsx";
 import PedidosDinamita from "../pages/PedidosDinamita.jsx";
+import { ClientesDinamita, IncidenciasDinamita, ReporteEntregas, VentasDinamita } from "../pages/DinamitaGestion.jsx";
 import { repo } from "./mapache/repo.js";
 
 export const moduleComponents = {
@@ -27,8 +28,13 @@ export const moduleComponents = {
   alerta_stock: Alertas,
   ...(repo.modo === "supabase" ? {
     pedido: PedidosDinamita,
-    venta: PedidosDinamita,
+    cliente: ClientesDinamita,
+    detalle_pedido: PedidosDinamita,
+    venta: VentasDinamita,
+    detalle_venta: VentasDinamita,
     despacho_pedido: () => <PedidosDinamita soloEntregas />,
     entrega: () => <PedidosDinamita soloEntregas />,
+    incidencia: IncidenciasDinamita,
+    reporte_entregas: ReporteEntregas,
   } : {}),
 };

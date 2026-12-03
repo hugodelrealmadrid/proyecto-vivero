@@ -121,6 +121,14 @@ export default function PedidosDinamita({ soloEntregas = false }) {
         return <article key={pedido.id} className="section-panel">
           <h3>Pedido #{pedido.id} · {pedido.sucursal}</h3>
           <p>{fechaHora(pedido.fecha)} · {bs(pedido.total ?? 0)} · <Estado valor={pedido.estado} /></p>
+          <details>
+            <summary>Detalle y reservas</summary>
+            <ul>{(pedido.detalle ?? []).map((linea) => <li key={linea.id}>
+              {linea.producto} · {linea.cantidad} × {bs(linea.precio)}
+              {linea.reservas.length > 0 && <ul>{linea.reservas.map((r) =>
+                <li key={r.id}>Lote {r.lote} · {r.cantidad} · <Estado valor={r.estado} /></li>)}</ul>}
+            </li>)}</ul>
+          </details>
           {pedido.venta_id && <p>Venta #{pedido.venta_id} · <Estado valor={pedido.venta_estado} /></p>}
           {pedido.entrega_id && <p>Entrega #{pedido.entrega_id} · <Estado valor={pedido.entrega_estado} /></p>}
           <div className="action-row">
@@ -130,6 +138,7 @@ export default function PedidosDinamita({ soloEntregas = false }) {
             {!cliente && pedido.entrega_estado === "EN_CAMINO" && <button className="button" disabled={ocupado} onClick={() => abrir("devolver")}>Registrar devolución</button>}
             {previa && <button className="button" disabled={ocupado} onClick={() => abrir("cancelar")}>Cancelar pedido</button>}
             {cliente && pedido.entrega_id && <a className="button" href="#usuarios/entregas">Ver mis entregas</a>}
+            {cliente && pedido.venta_id && <a className="button" href="#usuarios/compras">Ver mis compras</a>}
           </div>
           {actual === "asignar" && <Asignacion pedido={pedido} ejecutar={ejecutar} ocupado={ocupado} cerrar={cerrar} />}
           {(actual === "cancelar" || actual === "devolver") && <Motivo devolucion={actual === "devolver"} pedido={pedido} ejecutar={ejecutar} ocupado={ocupado} cerrar={cerrar} />}

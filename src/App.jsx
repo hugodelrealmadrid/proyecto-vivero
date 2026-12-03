@@ -10,6 +10,7 @@ import UserPage from "./pages/UserPage.jsx";
 import AuthPage from "./pages/AuthPage.jsx";
 import ConductorPage from "./pages/ConductorPage.jsx";
 import PedidosDinamita from "./pages/PedidosDinamita.jsx";
+import { CatalogoDinamita, ComprasCliente } from "./pages/DinamitaGestion.jsx";
 import { modules, notifications } from "./modules.js";
 import RequireRole from "./auth/RequireRole.jsx";
 import { useAuth } from "./auth/AuthContext.jsx";
@@ -46,6 +47,10 @@ export default function App() {
     content = <ConductorPage cliente />;
   else if (route === "usuarios/pedidos" && usaSupabase)
     content = <PedidosDinamita />;
+  else if (route === "usuarios/plantas" && usaSupabase)
+    content = <CatalogoDinamita />;
+  else if (route === "usuarios/compras" && usaSupabase)
+    content = <ComprasCliente />;
   else if (groupKey === "usuarios" && route.split("/").length <= 2)
     content = <UserPage sectionKey={entityKey} />;
   else if (route === "logos") content = <BrandPage />;
