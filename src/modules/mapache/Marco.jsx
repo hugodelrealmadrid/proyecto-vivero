@@ -41,52 +41,12 @@ export function Campo({ etiqueta, error, children, ayuda }) {
   );
 }
 
-function InicioSesionSupabase({ onListo }) {
-  const [correo, setCorreo] = useState("");
-  const [clave, setClave] = useState("");
-  const [error, setError] = useState("");
-  const [ocupado, setOcupado] = useState(false);
-  async function enviar(e) {
-    e.preventDefault();
-    setError("");
-    setOcupado(true);
-    try {
-      await repo.iniciarSesion(correo, clave);
-      onListo();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setOcupado(false);
-    }
-  }
-  return (
-    <form className="notice-box mapache-login" onSubmit={enviar}>
-      <p><strong>Conexión con la base del vivero (Supabase)</strong></p>
-      <p className="field-hint">Inicia sesión con tu cuenta del vivero. Los permisos (Administrador o Supervisor) los da la base de datos.</p>
-      <Campo etiqueta="Correo">
-        <input type="email" value={correo} onChange={(e) => setCorreo(e.target.value)} autoComplete="username" required />
-      </Campo>
-      <Campo etiqueta="Contraseña">
-        <input type="password" value={clave} onChange={(e) => setClave(e.target.value)} autoComplete="current-password" required />
-      </Campo>
-      {error && <p className="form-message error" role="alert">{error}</p>}
-      <div className="action-row">
-        <button className="button primary" disabled={ocupado}>{ocupado ? "Conectando…" : "Conectar"}</button>
-      </div>
-    </form>
-  );
-}
-
 /** Marco de cada pantalla: encabezado, aviso de modo y sesión de Supabase. */
 export function Marco({ titulo, descripcion, acciones, children }) {
-  const { user } = useAuth();
-  const [sesion, setSesion] = useState(undefined);
-  const leerSesion = useCallback(() => {
-    repo.usarActor(user?.name || user?.email);
-    repo.sesion().then(setSesion).catch(() => setSesion(null));
-  }, [user]);
-  useEffect(leerSesion, [leerSesion]);
-
+  const { user, logout } = useAuth();
+  const [errorSesion, setErrorSesion] = useState("");
+  useEffect(() => repo.usarActor(user?.name || user?.email), [user]);
+  const sesion = user;
   return (
     <section className="section-panel">
       <div className="panel-heading">
@@ -114,15 +74,15 @@ export function Marco({ titulo, descripcion, acciones, children }) {
       )}
       {repo.modo === "supabase" && sesion && (
         <p className="field-hint mapache-modo">
-          Conectado a vivero-db como <strong>{sesion.nombre}</strong>
+          Conectado a vivero-db como <strong>{sesion.name}</strong>
           {sesion.roles?.length ? ` (${sesion.roles.join(", ")})` : ""}.{" "}
-          <button type="button" className="text-button" onClick={() => repo.cerrarSesion().then(leerSesion)}>
+          <button type="button" className="text-button" onClick={() => logout().catch((error) => setErrorSesion(error.message))}>
             Cerrar sesión
           </button>
         </p>
       )}
-      {sesion === undefined && <p role="status">Cargando…</p>}
-      {sesion === null && <InicioSesionSupabase onListo={leerSesion} />}
+      {errorSesion && <p role="alert" className="form-message error">{errorSesion}</p>}
+      {!sesion && <a href="#iniciar-sesion">Iniciar sesión</a>}
       {sesion && children}
     </section>
   );

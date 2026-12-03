@@ -8,11 +8,13 @@ import BrandPage from "./pages/BrandPage.jsx";
 import HomePage from "./pages/HomePage.jsx";
 import UserPage from "./pages/UserPage.jsx";
 import AuthPage from "./pages/AuthPage.jsx";
+import ConductorPage from "./pages/ConductorPage.jsx";
+import PedidosDinamita from "./pages/PedidosDinamita.jsx";
 import { modules, notifications } from "./modules.js";
 import RequireRole from "./auth/RequireRole.jsx";
 import { useAuth } from "./auth/AuthContext.jsx";
 export default function App() {
-  const { user } = useAuth();
+  const { user, usaSupabase } = useAuth();
   const [route, setRoute] = useState(
     () => window.location.hash.slice(1) || "inicio",
   );
@@ -38,6 +40,12 @@ export default function App() {
   else if (route === "iniciar-sesion") content = <AuthPage key="login" />;
   else if (route === "registro") content = <AuthPage key="register" register />;
   else if (route === "admin") content = <Dashboard />;
+  else if (route === "conductor")
+    content = <RequireRole role="conductor"><ConductorPage /></RequireRole>;
+  else if (route === "usuarios/entregas" && usaSupabase)
+    content = <ConductorPage cliente />;
+  else if (route === "usuarios/pedidos" && usaSupabase)
+    content = <PedidosDinamita />;
   else if (groupKey === "usuarios" && route.split("/").length <= 2)
     content = <UserPage sectionKey={entityKey} />;
   else if (route === "logos") content = <BrandPage />;
@@ -77,7 +85,7 @@ export default function App() {
       </section>
     );
   if (route === "admin" || validGroup || route === "logos")
-    content = <RequireRole role="admin">{content}</RequireRole>;
+    content = <RequireRole role="admin" permitirSupervisor={["compras", "ventas", "entregas"].includes(groupKey)}>{content}</RequireRole>;
   else if (groupKey === "usuarios")
     content = <RequireRole role="user">{content}</RequireRole>;
   else if (route === "notificaciones")

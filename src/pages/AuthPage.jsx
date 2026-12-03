@@ -1,13 +1,14 @@
 import { useState } from "react";
 import Icon from "../components/Icon.jsx";
-import { useAuth } from "../auth/AuthContext.jsx";
+import { rutaCuenta, useAuth } from "../auth/AuthContext.jsx";
 
 export default function AuthPage({ register = false }) {
   const [visible, setVisible] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const { authenticate, user } = useAuth();
+  const { authenticate, user, usaSupabase } = useAuth();
+  register = register && !usaSupabase;
   async function submit(event) {
     event.preventDefault();
     setMessage("");
@@ -34,7 +35,7 @@ export default function AuthPage({ register = false }) {
         register,
       );
       form.reset();
-      window.location.hash = account.role === "admin" ? "admin" : "usuarios";
+      window.location.hash = rutaCuenta(account);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -49,7 +50,7 @@ export default function AuthPage({ register = false }) {
           <p>Continúa a tu espacio personal.</p>
           <a
             className="button primary"
-            href={user.role === "admin" ? "#admin" : "#usuarios"}
+            href={`#${rutaCuenta(user)}`}
             style={{ marginTop: 20 }}
           >
             Ir a mi espacio
@@ -84,9 +85,9 @@ export default function AuthPage({ register = false }) {
           <a href="#iniciar-sesion" className={!register ? "active" : ""}>
             Iniciar sesión
           </a>
-          <a href="#registro" className={register ? "active" : ""}>
+          {!usaSupabase && <a href="#registro" className={register ? "active" : ""}>
             Crear cuenta
-          </a>
+          </a>}
         </div>
         <p className="eyebrow">
           {register ? "EMPIEZA A CRECER" : "BIENVENIDO A TU JARDÍN"}
@@ -186,12 +187,12 @@ export default function AuthPage({ register = false }) {
                 : "Iniciar sesión"}
           </button>
         </form>
-        <p className="auth-switch">
+        {!usaSupabase && <p className="auth-switch">
           {register ? "¿Ya tienes una cuenta?" : "¿Es tu primera visita?"}{" "}
           <a href={register ? "#iniciar-sesion" : "#registro"}>
             {register ? "Inicia sesión" : "Crea tu cuenta"}
           </a>
-        </p>
+        </p>}
         <div className="auth-footnote">
           <Icon name="plant" />
           <span>Un espacio para que tu jardín siga creciendo.</span>

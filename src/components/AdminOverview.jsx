@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { request } from "../auth/api.js";
+import { repo } from "../modules/mapache/repo.js";
 import Icon from "./Icon.jsx";
 import DataChart from "./DataChart.jsx";
 
@@ -11,7 +12,10 @@ export default function AdminOverview() {
   useEffect(() => {
     let active = true;
     setError("");
-    request(`/api/admin/overview?days=${period}`)
+    setData(null);
+    (repo.modo === "supabase"
+      ? repo.resumenAdministracion(period)
+      : request(`/api/admin/overview?days=${period}`))
       .then((value) => {
         if (active) setData(value);
       })
@@ -60,9 +64,7 @@ export default function AdminOverview() {
                   : `${unit ? unit + " " : ""}${Number(value).toLocaleString("es-BO")}`}
               </strong>
               <span>
-                {title === "Cuentas registradas"
-                  ? "Accesos al sistema"
-                  : "Sin registros operativos"}
+                {value === undefined ? "—" : title === "Cuentas registradas" ? "Perfiles de Vivero" : "Según los registros de Vivero"}
               </span>
             </div>
             <Icon name={icon} />

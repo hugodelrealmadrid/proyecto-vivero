@@ -1,6 +1,6 @@
 import { useEffect } from "react";
-import { useAuth } from "./AuthContext.jsx";
-export default function RequireRole({ role, children }) {
+import { rutaCuenta, useAuth } from "./AuthContext.jsx";
+export default function RequireRole({ role, permitirSupervisor, children }) {
   const { user, loading, error, refresh } = useAuth();
   useEffect(() => {
     if (!loading && !user && !error) window.location.replace("#iniciar-sesion");
@@ -27,18 +27,20 @@ export default function RequireRole({ role, children }) {
         Abriendo inicio de sesión…
       </p>
     );
-  if (user.role !== role)
+  if (user.role !== role && !(permitirSupervisor && user.role === "supervisor"))
     return (
       <section className="section-panel">
         <h1>Acceso restringido</h1>
         <p className="notice">
           {role === "admin"
             ? "Esta página es exclusiva del administrador."
-            : "Esta página es exclusiva de las cuentas de usuario."}
+            : role === "conductor"
+              ? "Esta página es exclusiva de los conductores."
+              : "Esta página es exclusiva de los clientes."}
         </p>
         <a
           className="button primary"
-          href={user.role === "admin" ? "#admin" : "#usuarios"}
+          href={`#${rutaCuenta(user)}`}
         >
           Volver a mi espacio
         </a>

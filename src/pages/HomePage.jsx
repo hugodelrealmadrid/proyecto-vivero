@@ -1,5 +1,8 @@
 import Icon from "../components/Icon.jsx";
+import { rutaCuenta, useAuth } from "../auth/AuthContext.jsx";
 export default function HomePage() {
+  const { user } = useAuth();
+  const destino = user ? `#${rutaCuenta(user)}` : "#iniciar-sesion";
   return (
     <>
       <section className="public-hero">
@@ -15,12 +18,12 @@ export default function HomePage() {
             rincón verde y dale espacio para crecer.
           </p>
           <div className="hero-actions">
-            <a className="button primary" href="#usuarios">
-              Explorar mi jardín
+            <a className="button primary" href={destino}>
+              {user?.role === "user" ? "Explorar mi jardín" : user ? "Ir a mi espacio" : "Iniciar sesión"}
             </a>
-            <a className="button" href="#usuarios/plantas">
+            {user?.role === "user" && <a className="button" href="#usuarios/plantas">
               Ver plantas
-            </a>
+            </a>}
           </div>
         </div>
         <div className="hero-emblem">
@@ -61,7 +64,7 @@ export default function HomePage() {
           <h2>La tuya empieza aquí.</h2>
           <p>Explora tu espacio y acompaña cada etapa de tu jardín.</p>
         </div>
-        <a className="button primary" href="#usuarios">
+        <a className="button primary" href={destino}>
           Ir a mi espacio
         </a>
       </section>

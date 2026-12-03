@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import Icon from "./Icon.jsx";
 import { modules } from "../modules.js";
-import { useAuth } from "../auth/AuthContext.jsx";
+import { rutaCuenta, useAuth } from "../auth/AuthContext.jsx";
 const normalize = (value) =>
   value
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
 export default function Layout({ route, onDialog, children }) {
-  const { user, logout } = useAuth();
+  const { user, logout, usaSupabase } = useAuth();
   const [logoutError, setLogoutError] = useState("");
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(null);
@@ -52,7 +52,12 @@ export default function Layout({ route, onDialog, children }) {
     main.current?.focus();
     window.scrollTo(0, 0);
   }, [route]);
-  const results = (user?.role === "admin" ? modules : [])
+  const modulosVisibles = user?.role === "admin" ? modules
+    : user?.role === "supervisor" ? modules.filter((g) => ["compras", "ventas", "entregas"].includes(g.key)) : [];
+  const panel = user ? rutaCuenta(user) : "inicio";
+  const [grupoActual, seccionActual] = route.split("/");
+  const moduloActual = modulosVisibles.find((modulo) => modulo.key === grupoActual);
+  const results = modulosVisibles
     .flatMap((g) => [
       { name: g.name, group: "Módulo", href: `#${g.key}` },
       ...g.entities.map((e) => ({
@@ -61,6 +66,8 @@ export default function Layout({ route, onDialog, children }) {
         href: `#${g.key}/${e.key}`,
       })),
     ])
+    .concat(user?.role === "conductor"
+      ? [{ name: "Mis entregas", group: "Conductor", href: "#conductor" }] : [])
     .concat(
       user
         ? [
@@ -103,7 +110,7 @@ export default function Layout({ route, onDialog, children }) {
               group: "Acceso",
               href: "#iniciar-sesion",
             },
-            { name: "Crear cuenta", group: "Registro", href: "#registro" },
+            ...(!usaSupabase ? [{ name: "Crear cuenta", group: "Registro", href: "#registro" }] : []),
           ]
         : [],
     )
@@ -127,7 +134,9 @@ export default function Layout({ route, onDialog, children }) {
           {user?.role === "admin"
             ? " · Administración"
             : user
-              ? " · Mi jardín"
+              ? user.role === "conductor" ? " · Conductor"
+                : user.role === "supervisor" ? " · Supervisión"
+                : user.role === "user" ? " · Mi jardín" : ""
               : ""}
         </span>
         <span>Tu jardín, en un solo lugar</span>
@@ -211,13 +220,7 @@ export default function Layout({ route, onDialog, children }) {
               <span>Ayuda</span>
             </button>
             <a
-              href={
-                user
-                  ? user.role === "admin"
-                    ? "#admin"
-                    : "#usuarios"
-                  : "#iniciar-sesion"
-              }
+              href={user ? `#${rutaCuenta(user)}` : "#iniciar-sesion"}
               className="text-button"
               aria-label={user ? "Mi cuenta" : "Iniciar sesión"}
             >
@@ -264,7 +267,17 @@ export default function Layout({ route, onDialog, children }) {
               className={route.split("/")[0] === "usuarios" ? "active" : ""}
               aria-current={route === "usuarios" ? "page" : undefined}
             >
-              Usuarios
+              Mi jardín
+            </a>
+          )}
+          {user?.role === "conductor" && (
+            <a href="#conductor" className={route === "conductor" ? "active" : ""} aria-current={route === "conductor" ? "page" : undefined}>
+              Mis entregas
+            </a>
+          )}
+          {user?.role === "supervisor" && (
+            <a href="#compras" className={route.split("/")[0] === "compras" ? "active" : ""}>
+              Compras y sucursales
             </a>
           )}
           {user?.role === "admin" && (
@@ -290,28 +303,28 @@ export default function Layout({ route, onDialog, children }) {
               >
                 Iniciar sesión
               </a>
-              <a
+              {!usaSupabase && <a
                 href="#registro"
                 className={route === "registro" ? "active" : ""}
               >
                 Crear cuenta
-              </a>
+              </a>}
             </>
           )}
         </nav>
-        {user?.role === "admin" &&
+        {modulosVisibles.length > 0 &&
           (route === "admin" ||
             modules.some((g) => g.key === route.split("/")[0])) && (
             <nav className="navigation" aria-label="Navegación principal">
-              <a
+              {user.role === "admin" && <a
                 href="#admin"
                 className={`nav-link home-link ${route === "admin" ? "active" : ""}`}
                 aria-current={route === "admin" ? "page" : undefined}
               >
                 <Icon name="home" />
                 Panel
-              </a>
-              {modules.map((g) => (
+              </a>}
+              {modulosVisibles.map((g) => (
                 <div className="nav-group" key={g.key}>
                   <div
                     className={`nav-item ${route.split("/")[0] === g.key ? "active" : ""}`}
@@ -349,6 +362,14 @@ export default function Layout({ route, onDialog, children }) {
           )}
       </div>
       <main ref={main} id="contenido" tabIndex={-1}>
+        {user && route !== "inicio" && (route !== panel || seccionActual) && (
+          <nav className="page-tabs" aria-label="Volver">
+            {seccionActual && moduloActual && grupoActual !== panel && (
+              <a href={`#${grupoActual}`}>Volver a {moduloActual.name}</a>
+            )}
+            <a href={`#${panel}`}>Volver a mi panel</a>
+          </nav>
+        )}
         {logoutError && (
           <p role="alert" className="form-message error">
             {logoutError}

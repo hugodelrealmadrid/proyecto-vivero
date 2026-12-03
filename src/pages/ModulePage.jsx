@@ -1,13 +1,16 @@
 import Icon from "../components/Icon.jsx";
 import EmptyTable from "../components/EmptyTable.jsx";
 import { moduleComponents } from "../modules/registry.jsx";
+import { rutaCuenta, useAuth } from "../auth/AuthContext.jsx";
 export default function ModulePage({ group, entity }) {
+  const { user } = useAuth();
   const CustomModule = entity && moduleComponents[entity.key];
   return (
     <>
       <nav className="breadcrumbs" aria-label="Ruta de navegación">
-        <a href="#admin">Administración</a>
-        <span>/</span>
+        {rutaCuenta(user) !== group.key && (
+          <><a href={`#${rutaCuenta(user)}`}>Mi panel</a><span>/</span></>
+        )}
         {entity ? (
           <>
             <a href={`#${group.key}`}>{group.name}</a>

@@ -21,16 +21,22 @@ export function createSupabaseRepo(client) {
   return {
     modo: "supabase",
     async sesion() {
-      const { data } = await client.auth.getSession();
+      const { data, error } = await client.auth.getSession();
+      if (error) throw error;
       if (!data.session) return null;
-      return (await rpc("mapache_yo")) ?? { nombre: data.session.user.email, roles: [] };
+      const perfil = await rpc("mapache_yo");
+      if (!perfil) throw new ReglaError("La cuenta no tiene un perfil activo en Vivero.");
+      return perfil;
     },
     async iniciarSesion(correo, clave) {
       const { error } = await client.auth.signInWithPassword({ email: correo, password: clave });
-      if (error) throw new ReglaError("Correo o contraseña incorrectos.");
+      if (error) throw new ReglaError(error.code === "invalid_credentials"
+        ? "Correo o contraseña incorrectos."
+        : error.message);
     },
     async cerrarSesion() {
-      await client.auth.signOut();
+      const { error } = await client.auth.signOut();
+      if (error) throw error;
     },
     usarActor() {},
 
@@ -73,5 +79,36 @@ export function createSupabaseRepo(client) {
     listarAlertas: () => lista("mapache_listar_alertas"),
     verificarStock: () => rpc("mapache_verificar_stock"),
     atenderAlerta: (id) => rpc("atender_alerta", { p_alerta: id }),
+    listarEntregasConductor: () => lista("entregas_conductor"),
+    resumenAdministracion: (dias) => rpc("resumen_administracion", { p_dias: Number(dias) }),
+    async listarEntregasCliente() {
+      const { data, error } = await client.from("entrega")
+        .select("id,pedido_id,direccion:direccion_snapshot,referencia,estado,fecha_programada")
+        .order("fecha_programada");
+      if (error) throw new ReglaError(error.message);
+      return data;
+    },
+    confirmarRecepcion: (id) => rpc("confirmar_recepcion", { p_entrega: id }),
+    pedidosDinamita: () => lista("dinamita_pedidos"),
+    recursosEntrega: (sucursal) => rpc("dinamita_recursos", { p_sucursal: sucursal }),
+    crearPedido: (sucursal, producto, cantidad, clave) => rpc("dinamita_crear_pedido", {
+      p_sucursal: sucursal, p_items: [{ producto_id: producto, cantidad }], p_clave: clave,
+    }),
+    aprobarPedido: (id) => rpc("aprobar_pedido", { p_id: id }),
+    cancelarPedido: (id, motivo) => rpc("dinamita_cancelar_antes_despacho", { p_pedido: id, p_motivo: motivo }),
+    asignarEntrega: (id, valores) => rpc("asignar_entrega", {
+      p_pedido: id, p_conductor: Number(valores.get("conductor")), p_vehiculo: Number(valores.get("vehiculo")),
+      p_direccion: valores.get("direccion"), p_fecha: new Date(valores.get("fecha")).toISOString(),
+    }),
+    despacharPedido: (id) => rpc("despachar_pedido", { p_pedido: id }),
+    confirmarDevolucion: (id, motivo) => rpc("confirmar_devolucion", { p_pedido: id, p_motivo: motivo }),
+    async catalogoPedidos() {
+      const [plantas, sucursales] = await Promise.all([
+        client.from("catalogo_productos").select("id,nombre,precio").order("nombre"),
+        client.from("catalogo_sucursales").select("id,nombre").order("nombre"),
+      ]);
+      if (plantas.error || sucursales.error) throw plantas.error || sucursales.error;
+      return { plantas: plantas.data, sucursales: sucursales.data };
+    },
   };
 }
