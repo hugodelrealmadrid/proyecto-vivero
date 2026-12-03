@@ -1,6 +1,7 @@
 /* Módulo 2 · Compras de material (Grupo Mapache)
  * UC8 Registrar compra de material a proveedor, con total en tiempo real y comprobante. */
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import Modal from "../../components/Modal.jsx";
 import { repo } from "../mapache/repo.js";
 import { Campo, Estado, Marco, Mensajes, Tabla, useCarga } from "../mapache/Marco.jsx";
@@ -19,34 +20,55 @@ function leerPrefill() {
   }
 }
 
+function DocumentoCompra({ compra }) {
+  return (
+    <article className="mapache-comprobante" aria-label="Comprobante de compra">
+      <header className="comprobante-encabezado">
+        <img src={`${import.meta.env.BASE_URL}logo.png`} alt="" width="56" height="56" />
+        <div>
+          <p>El Jardín del Mapache</p>
+          <h3>Comprobante de compra</h3>
+        </div>
+        <strong className="comprobante-codigo">{compra.comprobante}</strong>
+      </header>
+      <dl className="comprobante-datos">
+        <div><dt>Proveedor</dt><dd>{compra.proveedor}</dd></div>
+        <div><dt>Sucursal</dt><dd>{compra.sucursal}</dd></div>
+        <div><dt>Registrado por</dt><dd>{compra.usuario ?? "—"}</dd></div>
+        <div><dt>Fecha y hora</dt><dd>{fechaHora(compra.fecha)}</dd></div>
+      </dl>
+      <table className="comprobante-tabla">
+        <thead><tr>
+          <th scope="col">Material</th><th scope="col">Cantidad</th>
+          <th scope="col">Precio unitario</th><th scope="col">Subtotal</th>
+        </tr></thead>
+        <tbody>
+          {compra.items.map((item) => <tr key={item.id}>
+            <td>{item.material}</td><td>{item.cantidad} {item.unidad}</td>
+            <td>{bs(item.precio_unitario)}</td><td>{bs(item.subtotal)}</td>
+          </tr>)}
+        </tbody>
+      </table>
+      <div className="comprobante-total"><span>Total de la compra</span><strong>{bs(compra.total)}</strong></div>
+    </article>
+  );
+}
+
 export function Comprobante({ compra, onCerrar }) {
   return (
-    <Modal title={`Comprobante ${compra.comprobante}`} onClose={onCerrar}>
-      <div className="mapache-comprobante">
-        <p><strong>El Jardín del Mapache</strong> · Comprobante de compra de material</p>
-        <p>
-          N.° <strong>{compra.comprobante}</strong> · {fechaHora(compra.fecha)}<br />
-          Proveedor: {compra.proveedor}<br />
-          Sucursal: {compra.sucursal}<br />
-          Registrado por: {compra.usuario ?? "—"}
-        </p>
-        <Tabla
-          filas={compra.items}
-          vacio="Sin líneas."
-          columnas={[
-            { titulo: "Material", valor: (i) => i.material },
-            { titulo: "Cantidad", valor: (i) => `${i.cantidad} ${i.unidad ?? ""}` },
-            { titulo: "Precio unitario", valor: (i) => bs(i.precio_unitario) },
-            { titulo: "Subtotal", valor: (i) => bs(i.subtotal) },
-          ]}
-        />
-        <p className="mapache-total">Total: <strong>{bs(compra.total)}</strong></p>
-      </div>
-      <div className="action-row">
-        <button className="button" onClick={() => window.print()}>Imprimir</button>
-        <button className="button primary" onClick={onCerrar}>Cerrar</button>
-      </div>
-    </Modal>
+    <>
+      <Modal title={`Comprobante ${compra.comprobante}`} onClose={onCerrar}>
+        <DocumentoCompra compra={compra} />
+        <div className="action-row">
+          <button className="button" onClick={() => window.print()}>Imprimir o guardar PDF</button>
+          <button className="button primary" onClick={onCerrar}>Cerrar</button>
+        </div>
+      </Modal>
+      {createPortal(
+        <div className="comprobante-impresion" aria-hidden="true"><DocumentoCompra compra={compra} /></div>,
+        document.body,
+      )}
+    </>
   );
 }
 
