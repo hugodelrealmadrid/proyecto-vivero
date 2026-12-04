@@ -324,7 +324,7 @@ export function createFriendsRepo(storage = globalThis.localStorage, opciones = 
         elegido = elegirAutomatico(candidatos, datos.tipo_trabajo);
         if (!elegido)
           throw new ReglaError(
-            `No hay trabajadores con la especialidad «${TIPOS_TRABAJO[datos.tipo_trabajo]}» disponibles el ${datos.fecha_programada}. Cambia la fecha o registra la tarea sin trabajador.`,
+            `No hay trabajadores con la especialidad «${TIPOS_TRABAJO[datos.tipo_trabajo]}» disponibles el ${fecha(datos.fecha_programada)}. Cambia la fecha o registra la tarea sin trabajador.`,
             "sin_trabajador",
           );
       } else if (datos.modo_asignacion !== "SIN_TRABAJADOR") {
