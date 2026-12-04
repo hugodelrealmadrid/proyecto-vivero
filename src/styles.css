@@ -1750,3 +1750,23 @@ tr.mapache-bajo td {
   padding: 10px 12px;
   width: 100%;
 }
+
+/* ---------- Grupo Friends · Tareas y paquetes ---------- */
+.friends-prueba { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; justify-content: space-between; }
+.friends-prueba p { margin: 0; }
+.friends-perfil { min-width: min(100%, 360px); margin: 0; }
+.friends-dos-columnas { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0 16px; }
+tr.friends-no-disponible td { opacity: 0.6; }
+.friends-detalle h3 { margin-top: 0; }
+.friends-resumen { display: grid; gap: 8px; margin: 0 0 16px; }
+.friends-resumen div { display: grid; grid-template-columns: minmax(120px, 30%) 1fr; gap: 12px; }
+.friends-resumen dt { font-weight: 600; }
+.friends-resumen dd { margin: 0; }
+.friends-elemento { grid-template-columns: minmax(90px, 0.8fr) minmax(140px, 2fr) minmax(70px, 0.7fr) auto; }
+.friends-alerta { font-weight: 600; }
+.friends-avisos { margin-top: 20px; }
+.friends-avisos summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
+@media (max-width: 640px) {
+  .friends-resumen div { grid-template-columns: 1fr; gap: 2px; }
+  .friends-elemento { grid-template-columns: 1fr 1fr; }
+}

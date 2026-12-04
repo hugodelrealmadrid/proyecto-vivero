@@ -15,6 +15,9 @@ import { Alertas, Materiales, Movimientos, Stock } from "./materiales/Inventario
 import PedidosDinamita from "../pages/PedidosDinamita.jsx";
 import { ClientesDinamita, IncidenciasDinamita, ReporteEntregas, VentasDinamita } from "../pages/DinamitaGestion.jsx";
 import { repo } from "./mapache/repo.js";
+// Grupo Friends · Módulo 4 Tareas y Módulo 6 Paquetes (datos de prueba propios)
+import Tareas from "./friends/Tareas.jsx";
+import Paquetes from "./friends/Paquetes.jsx";
 
 export const moduleComponents = {
   usuario: Users,
@@ -26,6 +29,8 @@ export const moduleComponents = {
   stock_material: Stock,
   movimiento_material: Movimientos,
   alerta_stock: Alertas,
+  tarea: Tareas,
+  paquete: Paquetes,
   ...(repo.modo === "supabase" ? {
     pedido: PedidosDinamita,
     cliente: ClientesDinamita,
