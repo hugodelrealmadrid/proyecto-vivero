@@ -176,3 +176,91 @@ export function validarCambiosPaquete(datos, { enEjecucion = false, asignado = f
   if (enEjecucion && !normalizar(datos.motivo)) errores.motivo = "El paquete está en ejecución: indica el motivo o la solicitud del Cliente (extensión 3.a).";
   return errores;
 }
+
+/* ======================= Parte de Maya Juana Mercado Ontiveros ======================= */
+
+/* ---------------------------- UC4.2 Consultar Estado de Tarea ---------------------------- */
+
+/**
+ * Filtros de la lista de tareas (paso 2): estado, fecha programada y trabajador.
+ * trabajador_id "SIN" busca las tareas que todavía no tienen trabajador.
+ */
+export function filtrarTareas(tareas, { estado = "", fecha_programada = "", trabajador_id = "" } = {}) {
+  return tareas
+    .filter((t) => !estado || t.estado === estado)
+    .filter((t) => !fecha_programada || t.fecha_programada === fecha_programada)
+    .filter((t) => {
+      if (trabajador_id === "" || trabajador_id == null) return true;
+      if (trabajador_id === "SIN") return t.trabajador_id == null;
+      return t.trabajador_id === Number(trabajador_id);
+    });
+}
+
+/* ---------------------------- UC6.1 Crear Paquete ---------------------------- */
+
+export const MAX_IMAGENES = 3;
+export const MAX_BYTES_IMAGEN = 400 * 1024; // los datos de prueba se guardan en el navegador
+
+const comparable = (texto) => normalizar(texto).toLocaleLowerCase("es");
+
+/**
+ * Valida el formulario de UC6.1 (extensiones 9.a y 9.b). Devuelve { campo: mensaje } en el
+ * orden del formulario: nombre, tipo de evento, estilo, descripción, imágenes, elementos y precio.
+ * El nombre, el precio (mayor que 0 y con dos decimales) y los elementos usan las mismas reglas
+ * que UC6.4 para que crear y modificar validen igual.
+ */
+export function validarNuevoPaquete(datos) {
+  const base = validarCambiosPaquete({ nombre: datos.nombre, precio: datos.precio, elementos: datos.elementos });
+  const errores = {};
+  if (base.nombre) errores.nombre = base.nombre;
+  const tipoEvento = normalizar(datos.tipo_evento);
+  if (!tipoEvento) errores.tipo_evento = "El tipo de evento es obligatorio.";
+  else if (tipoEvento.length > 60) errores.tipo_evento = "El tipo de evento no puede superar 60 caracteres.";
+  const estilo = normalizar(datos.estilo);
+  if (!estilo) errores.estilo = "El estilo es obligatorio.";
+  else if (estilo.length > 60) errores.estilo = "El estilo no puede superar 60 caracteres.";
+  const descripcion = normalizar(datos.descripcion);
+  if (!descripcion) errores.descripcion = "La descripción es obligatoria.";
+  else if (descripcion.length > 1000) errores.descripcion = "La descripción no puede superar 1000 caracteres.";
+  const imagenes = datos.imagenes ?? [];
+  if (!imagenes.length) errores.imagenes = "Agrega al menos una imagen del paquete.";
+  else if (imagenes.length > MAX_IMAGENES) errores.imagenes = `Puedes agregar como máximo ${MAX_IMAGENES} imágenes.`;
+  else if (imagenes.some((img) => !/^data:image\//.test(String(img?.datos ?? "")))) errores.imagenes = "Solo se aceptan archivos de imagen.";
+  if (base.elementos) errores.elementos = base.elementos;
+  if (base.precio) errores.precio = base.precio;
+  return errores;
+}
+
+const firmaElementos = (elementos) =>
+  elementos.map((el) => `${el.tipo}-${Number(el.ref_id)}-${aNumero(el.cantidad)}`).sort().join("|");
+
+/**
+ * Extensión 9.d: busca un paquete con las mismas características: el mismo nombre (sin importar
+ * mayúsculas ni espacios) o el mismo tipo de evento, estilo y elementos con las mismas cantidades.
+ */
+export function paqueteDuplicado(nuevo, existentes) {
+  return (
+    existentes.find(
+      (p) =>
+        comparable(p.nombre) === comparable(nuevo.nombre) ||
+        (comparable(p.tipo_evento) === comparable(nuevo.tipo_evento) &&
+          comparable(p.estilo) === comparable(nuevo.estilo) &&
+          firmaElementos(p.elementos) === firmaElementos(nuevo.elementos)),
+    ) ?? null
+  );
+}
+
+/* ---------------------------- UC6.5 Eliminar Paquete ---------------------------- */
+
+/**
+ * Paso 6 y extensión 6.a: un paquete solo se elimina si está Disponible y no tiene cliente,
+ * proyecto, tareas ni reservas. Devuelve el motivo que lo impide o "" si se puede eliminar.
+ */
+export function motivoNoEliminar(paquete, { tareas = 0, reservas = 0 } = {}) {
+  if (paquete.estado !== "DISPONIBLE")
+    return `El paquete está «${ESTADOS_PAQUETE[paquete.estado] ?? paquete.estado}»: se encuentra asociado a un proyecto o cliente y no puede eliminarse.`;
+  if (paquete.cliente_id != null || paquete.proyecto_id != null) return "El paquete está asociado a un proyecto o cliente y no puede eliminarse.";
+  if (tareas > 0) return `El paquete tiene ${tareas} tarea(s) registrada(s) y no puede eliminarse.`;
+  if (reservas > 0) return "El paquete tiene materiales reservados y no puede eliminarse.";
+  return "";
+}

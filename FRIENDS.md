@@ -8,6 +8,7 @@ Integrantes: Maya Juana Mercado Ontiveros, Mayerli Quinteros Silva, José Manuel
 | --- | --- |
 | `friends-integracion` | Rama del grupo. Sale de `dinamita-integracion` (Mapache + Dinamita). Aquí se unen las partes de los cuatro. |
 | `friends-mayerli` | Parte de Mayerli. Se une a `friends-integracion` con un Pull Request. |
+| `friends-maya` | Parte de Maya. Se une a `friends-integracion` con un Pull Request. |
 
 Cada integrante crea su rama desde `friends-integracion` (por ejemplo `friends-maya`, `friends-jose`, `friends-hugo`), trabaja en `src/modules/friends/` y abre un Pull Request hacia `friends-integracion`.
 
@@ -53,6 +54,32 @@ Pantallas: **Tareas y decoración → Tareas** (`#tareas/tarea`) y **Tareas y de
 - **D-03** nueva cotización de un paquete Aceptado / En ejecución: queda «pendiente de aprobación».
 - **D-04** modificar un paquete asignado: se modifica el paquete del cliente; los Disponibles son el catálogo.
 - **D-08** precio menor al costo: solo se muestra un aviso.
+
+## Parte de Maya Juana Mercado Ontiveros
+
+| Caso de uso / historia | Dónde está |
+| --- | --- |
+| UC4.2 Consultar Estado de Tarea (HU-4.2a, 4.2b) | `Tareas.jsx` → `ConsultarTareas`, `DetalleTarea`; `repoFriends.js` → `consultarTareas()`, `opcionesConsulta()`, `detalleTarea()` |
+| UC6.1 Crear Paquete y definir precio (HU-6.1a, 6.1b) | `Paquetes.jsx` → `CrearPaquete`; `repoFriends.js` → `costoNuevoPaquete()`, `crearPaquete()` |
+| UC6.5 Eliminar Paquete (HU-6.5) | `Paquetes.jsx` → `EliminarPaquete`; `repoFriends.js` → `verificarEliminacion()`, `eliminarPaquete()` |
+| Reglas puras (filtros, validación del paquete, duplicados, cuándo se puede eliminar) | `reglas.js` (sección «Parte de Maya») |
+| Pruebas (17) | `tests/friends-maya.test.js` |
+
+Pantallas: **Tareas** (`#tareas/tarea`): la lista de tareas con filtros y el botón «Ver estado»; **Paquetes de decoración** (`#tareas/paquete`): botones «Crear paquete» y «Eliminar».
+
+Para José y Hugo: `ConsultarTareas` recibe `acciones={(t) => …}` para agregar sus botones (modificar, cancelar, eliminar) en cada fila sin tocar la lista.
+
+### Qué cubre
+
+- **UC4.2**: el Supervisor ve las tareas de su sucursal, el Trabajador solo las suyas y el Administrador todas; filtros por estado, fecha y trabajador (incluye «Sin trabajador»); sin tareas o sin coincidencias muestra el aviso (2.a); el detalle muestra tipo, descripción, ubicación, fecha, prioridad, trabajador, materiales, estado actual e historial de cambios de estado con fecha, hora, usuario y motivo; la tarea eliminada por otro usuario avisa y vuelve a la lista (3.a); un error al consultar permite reintentar (4.a); consultar no modifica nada. Las tareas de los datos de prueba no traen historial: se muestra el estado con el que se cargaron.
+- **UC6.1**: formulario con nombre, tipo de evento, estilo, descripción, imágenes (1 a 3, máx. 400 KB) y elementos con cantidades; costo referencial calculado al momento (paso 7); campos obligatorios (9.a); precio mayor que 0 con dos decimales (9.b); precio menor al costo con aviso y casilla para mantenerlo (9.c); paquete con el mismo nombre o con el mismo tipo, estilo y elementos (9.d) con opción de modificar o cancelar; resumen y confirmación (paso 10); se registra como «Disponible» sin reservar inventario, con bitácora; un reintento no duplica; todo o nada; solo Diseñador o Administrador.
+- **UC6.5**: muestra nombre, estado, precio y elementos; solo elimina si está «Disponible» y sin cliente, proyecto, tareas ni reservas (6.a); pide confirmar avisando que no se puede deshacer (8.a cancela); registra en la bitácora usuario, fecha y hora con una copia de los datos; paquete ya eliminado (3.a); si falla, el paquete queda registrado (9.a); control de versión; solo Diseñador o Administrador.
+
+### Decisiones pendientes que se aplicaron como propuesta
+
+- **D-06** eliminación definitiva o baja lógica: eliminación definitiva del catálogo; la bitácora conserva una copia de los datos del paquete.
+- **D-07** consulta de tareas por el Cliente: no se le da acceso; sigue recibiendo solo notificaciones.
+- **D-08** precio menor al costo: igual que en UC6.4, solo se avisa; en UC6.1 el Diseñador debe marcar que desea mantenerlo.
 
 ## Verificar
 

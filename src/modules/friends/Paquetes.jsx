@@ -2,15 +2,18 @@
  * Parte de Mayerli Quinteros Silva: UC6.4 Modificar Paquete
  *   HU-6.4a: paquete Disponible → recalcula costo y precio, sin reservas ni cotización.
  *   HU-6.4b: paquete asignado → ajusta reservas, nueva cotización, aviso al Cliente y auditoría.
- * Crear (UC6.1), personalizado (UC6.2), catálogo (UC6.3), eliminar (UC6.5) y asignar (UC6.6)
- * los agregan los demás integrantes en esta misma pantalla. */
+ * Parte de Maya Juana Mercado Ontiveros:
+ *   UC6.1 Crear Paquete y definir precio (HU-6.1a, HU-6.1b) → CrearPaquete
+ *   UC6.5 Eliminar Paquete (HU-6.5) → EliminarPaquete
+ * Personalizado (UC6.2), catálogo (UC6.3) y asignar (UC6.6) los agregan los demás integrantes
+ * en esta misma pantalla. */
 import { useEffect, useState } from "react";
 import Modal from "../../components/Modal.jsx";
 import { Campo, Mensajes, Tabla, useCarga } from "../mapache/Marco.jsx";
 import { MarcoFriends } from "./MarcoFriends.jsx";
 import { AvisosEnviados } from "./Tareas.jsx";
 import { repoFriends as repo } from "./repoFriends.js";
-import { ESTADOS_ASIGNADOS, ESTADOS_PAQUETE, bs, fecha, hoy, validarCambiosPaquete } from "./reglas.js";
+import { ESTADOS_ASIGNADOS, ESTADOS_PAQUETE, MAX_BYTES_IMAGEN, MAX_IMAGENES, bs, fecha, hoy, validarCambiosPaquete, validarNuevoPaquete } from "./reglas.js";
 
 const TIPOS_ELEMENTO = { PLANTA: "Planta", MATERIAL: "Material", SERVICIO: "Servicio" };
 const LISTA_DE = { PLANTA: "plantas", MATERIAL: "materiales", SERVICIO: "servicios" };
@@ -254,12 +257,286 @@ function ModificarPaquete({ paquete, onHecho, onCerrar }) {
   );
 }
 
+/* ===================== UC6.1 Crear Paquete y definir precio (Maya) ===================== */
+
+const nuevaClavePaquete = () => `paquete-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+const PAQUETE_VACIO = { nombre: "", tipo_evento: "", estilo: "", descripcion: "", imagenes: [], elementos: [{ tipo: "PLANTA", ref_id: "", cantidad: "1" }], precio: "" };
+const CAMPOS_PAQUETE = Object.keys(PAQUETE_VACIO);
+
+/** Lee un archivo de imagen como data URL (los datos de prueba se guardan en el navegador). */
+const leerImagen = (archivo) =>
+  new Promise((resolver, rechazar) => {
+    const lector = new FileReader();
+    lector.onload = () => resolver({ nombre: archivo.name, datos: lector.result });
+    lector.onerror = () => rechazar(new Error(`No se pudo leer «${archivo.name}».`));
+    lector.readAsDataURL(archivo);
+  });
+
+function CrearPaquete({ onHecho, onCerrar }) {
+  const { datos: catalogo, error: errorCatalogo } = useCarga(() => repo.catalogoElementos(), []);
+  const [datos, setDatos] = useState(PAQUETE_VACIO);
+  const [clave] = useState(nuevaClavePaquete); // mismo formulario = misma clave (un reintento no duplica)
+  const [tocado, setTocado] = useState({});
+  const [costo, setCosto] = useState(0);
+  const [vista, setVista] = useState("formulario"); // formulario | confirmar
+  const [mantenerPrecio, setMantenerPrecio] = useState(false);
+  const [problema, setProblema] = useState(null); // { campo, mensaje }
+  const [ocupado, setOcupado] = useState(false);
+
+  const errores = validarNuevoPaquete(datos);
+  const visibles = Object.fromEntries(Object.entries(errores).filter(([c]) => tocado[c]));
+  const precio = Number(String(datos.precio).replace(",", "."));
+  const precioBajo = Number.isFinite(precio) && precio > 0 && costo > 0 && precio < costo;
+
+  // Paso 7: cada cambio en los elementos recalcula el costo referencial (sin guardar nada).
+  useEffect(() => {
+    let vigente = true;
+    repo.costoNuevoPaquete(datos.elementos).then((c) => vigente && setCosto(c)).catch(() => vigente && setCosto(0));
+    return () => { vigente = false; };
+  }, [datos.elementos]);
+
+  const cambiar = (campo, valor) => {
+    setDatos({ ...datos, [campo]: valor });
+    setTocado({ ...tocado, [campo]: true });
+    setProblema(null);
+    if (campo === "precio" || campo === "elementos") setMantenerPrecio(false);
+  };
+  const cambiarElemento = (i, campo, valor) =>
+    cambiar("elementos", datos.elementos.map((el, j) => (j === i ? { ...el, [campo]: valor, ...(campo === "tipo" ? { ref_id: "" } : {}) } : el)));
+
+  async function agregarImagenes(e) {
+    const archivos = [...e.target.files];
+    e.target.value = "";
+    const noImagen = archivos.find((a) => !a.type.startsWith("image/"));
+    if (noImagen) return setProblema({ campo: "imagenes", mensaje: `«${noImagen.name}» no es una imagen.` });
+    const pesada = archivos.find((a) => a.size > MAX_BYTES_IMAGEN);
+    if (pesada) return setProblema({ campo: "imagenes", mensaje: `«${pesada.name}» pesa más de ${Math.round(MAX_BYTES_IMAGEN / 1024)} KB. Usa una imagen más liviana.` });
+    if (datos.imagenes.length + archivos.length > MAX_IMAGENES) return setProblema({ campo: "imagenes", mensaje: `Puedes agregar como máximo ${MAX_IMAGENES} imágenes.` });
+    try {
+      cambiar("imagenes", [...datos.imagenes, ...(await Promise.all(archivos.map(leerImagen)))]);
+    } catch (err) {
+      setProblema({ campo: "imagenes", mensaje: err.message });
+    }
+  }
+
+  /* Paso 9: validar antes de pedir la confirmación (9.a, 9.b y aviso 9.c). */
+  function revisar(e) {
+    e.preventDefault();
+    setTocado(Object.fromEntries(CAMPOS_PAQUETE.map((c) => [c, true])));
+    if (Object.keys(errores).length) return;
+    if (precioBajo && !mantenerPrecio) {
+      setProblema({ campo: "precio_bajo", mensaje: `El precio (${bs(precio)}) es menor que el costo referencial (${bs(costo)}). Modifica el precio o marca que deseas mantenerlo.` });
+      return;
+    }
+    setVista("confirmar");
+  }
+
+  /* Pasos 10 a 12: confirmar y registrar. */
+  async function confirmar() {
+    setOcupado(true);
+    setProblema(null);
+    try {
+      const r = await repo.crearPaquete(datos, { confirmaPrecioBajo: mantenerPrecio, clave });
+      onHecho(`Paquete «${r.paquete.nombre}» creado como «Disponible» con precio ${bs(r.paquete.precio)} (costo referencial ${bs(r.paquete.costo_referencial)}). Ya aparece en el catálogo.`);
+    } catch (err) {
+      setProblema({ campo: err.campo, mensaje: err.message, datos: err.datos });
+      setVista("formulario");
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  if (errorCatalogo) return <Modal title="Crear paquete" onClose={onCerrar}><Mensajes error={errorCatalogo} /></Modal>;
+  if (!catalogo) return <Modal title="Crear paquete" onClose={onCerrar}><p role="status">Cargando plantas, materiales y servicios…</p></Modal>;
+  const nombreDe = (el) => catalogo[LISTA_DE[el.tipo]]?.find((x) => String(x.id) === String(el.ref_id));
+
+  if (vista === "confirmar")
+    return (
+      <Modal title="Confirmar creación del paquete" onClose={onCerrar}>
+        <dl className="friends-resumen">
+          <div><dt>Nombre</dt><dd>{datos.nombre}</dd></div>
+          <div><dt>Tipo de evento</dt><dd>{datos.tipo_evento}</dd></div>
+          <div><dt>Estilo</dt><dd>{datos.estilo}</dd></div>
+          <div><dt>Descripción</dt><dd>{datos.descripcion}</dd></div>
+          <div><dt>Imágenes</dt><dd>{datos.imagenes.length}</dd></div>
+          <div><dt>Elementos</dt><dd>{datos.elementos.map((el) => `${nombreDe(el)?.nombre} ×${el.cantidad}`).join(" · ")}</dd></div>
+          <div><dt>Costo referencial</dt><dd>{bs(costo)}</dd></div>
+          <div><dt>Precio</dt><dd><strong>{bs(precio)}</strong>{precioBajo && " (menor que el costo: se mantiene por decisión del Diseñador)"}</dd></div>
+        </dl>
+        <p className="field-hint">El paquete se registrará como «Disponible» en el catálogo. No se reserva inventario hasta asignarlo a un cliente.</p>
+        <div className="action-row">
+          <button type="button" className="button" onClick={() => setVista("formulario")}>Volver a editar</button>
+          <button type="button" className="button" onClick={onCerrar}>Cancelar creación</button>
+          <button type="button" className="button primary" disabled={ocupado} onClick={confirmar}>{ocupado ? "Guardando…" : "Confirmar creación"}</button>
+        </div>
+      </Modal>
+    );
+
+  return (
+    <Modal title="Crear paquete" onClose={onCerrar}>
+      <form onSubmit={revisar} noValidate>
+        <Campo etiqueta="Nombre" error={visibles.nombre}>
+          <input value={datos.nombre} maxLength={120} onChange={(e) => cambiar("nombre", e.target.value)} autoFocus />
+        </Campo>
+        <div className="friends-dos-columnas">
+          <Campo etiqueta="Tipo de evento" error={visibles.tipo_evento}>
+            <input value={datos.tipo_evento} maxLength={60} placeholder="Boda, cumpleaños…" onChange={(e) => cambiar("tipo_evento", e.target.value)} />
+          </Campo>
+          <Campo etiqueta="Estilo" error={visibles.estilo}>
+            <input value={datos.estilo} maxLength={60} placeholder="Clásico, rústico…" onChange={(e) => cambiar("estilo", e.target.value)} />
+          </Campo>
+        </div>
+        <Campo etiqueta="Descripción" error={visibles.descripcion}>
+          <textarea value={datos.descripcion} maxLength={1000} onChange={(e) => cambiar("descripcion", e.target.value)} />
+        </Campo>
+
+        <fieldset className="mapache-checks">
+          <legend>Imágenes (hasta {MAX_IMAGENES}, máximo {Math.round(MAX_BYTES_IMAGEN / 1024)} KB cada una)</legend>
+          {datos.imagenes.length > 0 && (
+            <div className="friends-imagenes">
+              {datos.imagenes.map((img, i) => (
+                <figure key={i}>
+                  <img src={img.datos} alt={`Imagen ${i + 1} del paquete`} />
+                  <button type="button" className="text-button" onClick={() => cambiar("imagenes", datos.imagenes.filter((_, j) => j !== i))}>Quitar</button>
+                </figure>
+              ))}
+            </div>
+          )}
+          {datos.imagenes.length < MAX_IMAGENES && (
+            <input type="file" accept="image/*" multiple aria-label="Agregar imágenes" onChange={agregarImagenes} onClick={() => setTocado({ ...tocado, imagenes: true })} />
+          )}
+          {(problema?.campo === "imagenes" ? problema.mensaje : visibles.imagenes) && (
+            <span className="field-error" role="alert">{problema?.campo === "imagenes" ? problema.mensaje : visibles.imagenes}</span>
+          )}
+        </fieldset>
+
+        <fieldset className="mapache-checks">
+          <legend>Plantas, materiales y servicios</legend>
+          {datos.elementos.map((el, i) => (
+            <div className="mapache-linea friends-elemento" key={i}>
+              <select aria-label={`Tipo ${i + 1}`} value={el.tipo} onChange={(e) => cambiarElemento(i, "tipo", e.target.value)}>
+                {Object.entries(TIPOS_ELEMENTO).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+              </select>
+              <select aria-label={`Elemento ${i + 1}`} value={el.ref_id} onChange={(e) => cambiarElemento(i, "ref_id", e.target.value)}>
+                <option value="">Selecciona…</option>
+                {(catalogo[LISTA_DE[el.tipo]] ?? []).map((x) => <option key={x.id} value={x.id}>{x.nombre} ({bs(x.costo)})</option>)}
+              </select>
+              <input aria-label={`Cantidad ${i + 1}`} inputMode="decimal" value={el.cantidad} onChange={(e) => cambiarElemento(i, "cantidad", e.target.value)} />
+              <button type="button" className="button" onClick={() => cambiar("elementos", datos.elementos.filter((_, j) => j !== i))}>Quitar</button>
+            </div>
+          ))}
+          <button type="button" className="button" onClick={() => cambiar("elementos", [...datos.elementos, { tipo: "PLANTA", ref_id: "", cantidad: "1" }])}>Agregar elemento</button>
+          {visibles.elementos && <span className="field-error" role="alert">{visibles.elementos}</span>}
+        </fieldset>
+
+        <p className="notice-box" aria-live="polite">Costo referencial según los elementos: <strong>{bs(costo)}</strong></p>
+
+        <Campo etiqueta="Precio del paquete (Bs)" error={visibles.precio} ayuda="Mayor que 0 y con dos decimales como máximo.">
+          <input inputMode="decimal" value={datos.precio} onChange={(e) => cambiar("precio", e.target.value)} />
+        </Campo>
+        {precioBajo && (
+          <label className="check-row friends-alerta">
+            <input type="checkbox" checked={mantenerPrecio} onChange={(e) => { setMantenerPrecio(e.target.checked); setProblema(null); }} />
+            El precio es menor que el costo referencial ({bs(costo)}). Deseo mantenerlo (9.c; D-08: falta decidir si requiere autorización).
+          </label>
+        )}
+
+        {problema?.campo === "duplicado" ? (
+          <div className="notice-box" role="alert">
+            <p>{problema.mensaje}</p>
+            <div className="action-row">
+              <button type="button" className="button" onClick={() => setProblema(null)}>Modificar la información</button>
+              <button type="button" className="button" onClick={onCerrar}>Cancelar la creación</button>
+            </div>
+          </div>
+        ) : (
+          problema && problema.campo !== "imagenes" && <p className="form-message error" role="alert">{problema.mensaje}</p>
+        )}
+        <div className="action-row">
+          {/* 10.a: cancelar descarta todo sin registrar el paquete */}
+          <button type="button" className="button" onClick={onCerrar}>Cancelar</button>
+          <button className="button primary">Revisar y confirmar</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+/* ===================== UC6.5 Eliminar Paquete (Maya) ===================== */
+
+/**
+ * Pasos 4 a 10: muestra nombre, estado, precio y elementos; verifica que esté Disponible y sin
+ * cliente ni proyecto (6.a); pide confirmar indicando que no se puede deshacer (8.a cancela).
+ */
+function EliminarPaquete({ id, onHecho, onCerrar, onNoExiste }) {
+  const [p, setP] = useState(null);
+  const [verificacion, setVerificacion] = useState(null);
+  const [error, setError] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+
+  useEffect(() => {
+    let vigente = true;
+    Promise.all([repo.detallePaquete(id), repo.verificarEliminacion(id)])
+      .then(([paq, v]) => { if (vigente) { setP(paq); setVerificacion(v); } })
+      .catch((e) => vigente && (e.campo === "no_existe" || /no se encuentra disponible/.test(e.message) ? onNoExiste() : setError(e.message)));
+    return () => { vigente = false; };
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function eliminar() {
+    setOcupado(true);
+    setError("");
+    try {
+      const r = await repo.eliminarPaquete(id, { version: verificacion.version });
+      onHecho(`El paquete «${r.nombre}» fue eliminado del catálogo. Quedó registrado en la bitácora quién lo eliminó y cuándo.`);
+    } catch (e) {
+      if (e.campo === "no_existe") return onNoExiste();
+      // 9.a: no se pudo eliminar; el paquete sigue registrado y se puede reintentar.
+      setError(e.campo === "asociado" || e.campo === "version" ? e.message : `No fue posible eliminar el paquete; sigue registrado. ${e.message}`);
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  return (
+    <Modal title="Eliminar paquete" onClose={onCerrar}>
+      {!p && !error && <p role="status">Cargando…</p>}
+      {p && (
+        <>
+          <dl className="friends-resumen">
+            <div><dt>Nombre</dt><dd>{p.nombre}</dd></div>
+            <div><dt>Estado</dt><dd><EstadoPaquete valor={p.estado} />{p.cliente && <> · Cliente: {p.cliente}</>}</dd></div>
+            <div><dt>Precio</dt><dd>{bs(p.precio)}</dd></div>
+            <div><dt>Elementos</dt><dd>{p.elementos.map((el) => `${el.nombre} ×${el.cantidad}`).join(" · ")}</dd></div>
+          </dl>
+          {verificacion && !verificacion.puede ? (
+            <div className="notice-box" role="alert">
+              <p><strong>No se puede eliminar.</strong> {verificacion.motivo} El paquete permanece registrado.</p>
+            </div>
+          ) : (
+            <div className="notice-box friends-alerta" role="alert">
+              <p>¿Seguro que deseas eliminar «{p.nombre}»? <strong>Esta acción no podrá deshacerse.</strong></p>
+            </div>
+          )}
+        </>
+      )}
+      <Mensajes error={error} />
+      <div className="action-row">
+        <button type="button" className="button" onClick={onCerrar}>{verificacion && !verificacion.puede ? "Volver" : "Cancelar"}</button>
+        {verificacion?.puede && (
+          <button type="button" className="button danger" disabled={ocupado} onClick={eliminar}>{ocupado ? "Eliminando…" : "Eliminar definitivamente"}</button>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
 /* ============================ Pantalla ============================ */
 
 function PantallaPaquetes({ perfil }) {
   const { datos: paquetes, error, recargar } = useCarga(() => repo.listarPaquetes(), []);
   const [modal, setModal] = useState(null);
   const [mensaje, setMensaje] = useState("");
+  const [avisoError, setAvisoError] = useState(""); // UC6.5 3.a: el paquete ya no existe
   const [filtro, setFiltro] = useState("todos");
   const visibles = (paquetes ?? []).filter((p) => filtro === "todos" || (filtro === "asignados" ? ESTADOS_ASIGNADOS.includes(p.estado) : p.estado === "DISPONIBLE"));
 
@@ -268,13 +545,14 @@ function PantallaPaquetes({ perfil }) {
   return (
     <>
       <div className="action-row mapache-toolbar">
+        <button className="button primary" onClick={() => { setMensaje(""); setModal({ tipo: "crear" }); }}>Crear paquete</button>
         <select className="inline-select" aria-label="Filtrar paquetes" value={filtro} onChange={(e) => setFiltro(e.target.value)}>
           <option value="todos">Todos los paquetes</option>
           <option value="disponibles">Disponibles (catálogo)</option>
           <option value="asignados">Asignados a clientes</option>
         </select>
       </div>
-      <Mensajes mensaje={mensaje} />
+      <Mensajes mensaje={mensaje} error={mensaje ? "" : avisoError} />
       {!paquetes && <p role="status">Cargando paquetes…</p>}
       {paquetes && (
         <Tabla
@@ -294,6 +572,7 @@ function PantallaPaquetes({ perfil }) {
                 <div className="action-row">
                   <button className="button" onClick={() => setModal({ tipo: "detalle", id: p.id })}>Ver detalle</button>
                   <button className="button primary" onClick={() => { setMensaje(""); setModal({ tipo: "modificar", paquete: p }); }}>Modificar</button>
+                  <button className="button" onClick={() => { setMensaje(""); setModal({ tipo: "eliminar", id: p.id }); }}>Eliminar</button>
                 </div>
               ),
             },
@@ -303,6 +582,17 @@ function PantallaPaquetes({ perfil }) {
       <AvisosEnviados key={mensaje} />
       {modal?.tipo === "detalle" && (
         <DetallePaquete id={modal.id} onCerrar={() => setModal(null)} onModificar={(p) => setModal({ tipo: "modificar", paquete: p })} />
+      )}
+      {modal?.tipo === "crear" && (
+        <CrearPaquete onCerrar={() => setModal(null)} onHecho={(texto) => { setModal(null); setMensaje(texto); recargar(); }} />
+      )}
+      {modal?.tipo === "eliminar" && (
+        <EliminarPaquete
+          id={modal.id}
+          onCerrar={() => setModal(null)}
+          onHecho={(texto) => { setModal(null); setMensaje(texto); recargar(); }}
+          onNoExiste={() => { setModal(null); setMensaje(""); setAvisoError("El paquete no se encuentra disponible (pudo ser eliminado por otro usuario)."); recargar(); }}
+        />
       )}
       {modal?.tipo === "modificar" && (
         <ModificarPaquete
@@ -317,7 +607,7 @@ function PantallaPaquetes({ perfil }) {
 
 export default function Paquetes() {
   return (
-    <MarcoFriends titulo="Paquetes de decoración" descripcion="Modificar paquete (UC6.4): recálculo de costo y precio, reservas, nueva cotización y auditoría.">
+    <MarcoFriends titulo="Paquetes de decoración" descripcion="Crear paquete y definir precio (UC6.1), modificar paquete (UC6.4) y eliminar paquete (UC6.5).">
       {(perfil) => <PantallaPaquetes perfil={perfil} />}
     </MarcoFriends>
   );
