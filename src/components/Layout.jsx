@@ -88,6 +88,7 @@ export default function Layout({ route, onDialog, children }) {
               href: "#usuarios/pedidos",
             },
             { name: "Plantas", group: "Mi jardín", href: "#usuarios/plantas" },
+            { name: "Paquetes de decoración", group: "Mi jardín", href: "#usuarios/paquetes" },
             {
               name: "Mis entregas",
               group: "Mi jardín",

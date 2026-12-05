@@ -26,7 +26,7 @@ Por indicación de la ingeniera, el grupo trabaja con datos de prueba propios mi
 - 7 materiales con existencias por sucursal, 6 plantas y 4 servicios con costo referencial.
 - 5 paquetes: 2 Disponibles (catálogo), 1 Cotizado, 1 Aceptado y 1 En ejecución con material ya consumido.
 - 6 tareas y sus reservas, para que la carga de trabajo no empiece en cero.
-- 5 perfiles para «Probar como»: Administrador, Supervisora de la Central, Supervisor de Quillacollo, Diseñadora y Jardinero.
+- 6 perfiles para «Probar como»: Administrador, Supervisora de la Central, Supervisor de Quillacollo, Diseñadora, Jardinero y Cliente.
 
 El botón **Reiniciar datos de prueba** vuelve a los datos iniciales.
 
@@ -103,6 +103,43 @@ Se engancha en `repoFriends.js` con una sola línea (`...operacionesJose(context
 
 - **D-02** sin decidir en la documentación: se usó la propuesta (reabrir devuelve el inventario descontado y exige motivo; una tarea En Trabajo no se reasigna).
 - Los paquetes asignados son una copia del cliente: el del catálogo nunca se consume.
+
+## Parte de Hugo David García Salazar
+
+| Caso de uso / historia | Pantalla | Repositorio y reglas |
+| --- | --- | --- |
+| UC4.4 · Cancelar tarea | `TareasHugo.jsx` → `BotonesTareaHugo`, `ModalTareaHugo` | `operacionesHugo.js` → `accionesRetiroTarea()`, `cancelarTarea()` · `reglasHugo.js` → `motivoNoRetirarTarea()` |
+| UC4.4 · Eliminar tarea | `TareasHugo.jsx` → `ModalTareaHugo`, `BitacoraRetiroTareas` | `operacionesHugo.js` → `eliminarTarea()`, `bitacoraRetiroTareas()` · `reglasHugo.js` → `motivoNoRetirarTarea()` |
+| UC6.3 · Consultar catálogo y detalle | `CatalogoPaquetes.jsx` → `CatalogoPaquetes`, `DetalleCatalogo` | `operacionesHugo.js` → `consultarCatalogoPaquetes()`, `detalleCatalogoPaquete()` · `reglasHugo.js` → `perteneceAlCatalogo()`, `filtrarCatalogo()` |
+
+### Cancelación, eliminación y reservas
+
+- El Administrador puede operar en todas las sucursales. El Supervisor solo puede operar en su sucursal. El formulario muestra el resumen, el trabajador, el estado y los materiales afectados. Cada operación exige confirmación y la versión leída. Si hay un cambio de versión, se puede cargar el resumen actualizado y volver a confirmar.
+- Se puede cancelar una tarea Pendiente de asignación, Pendiente o En Trabajo. Se exige motivo y se guarda el cambio a Cancelada con estado anterior, usuario, fecha y hora. Las tareas canceladas siguen disponibles en la consulta y el historial conforme al alcance de cada perfil. La carga se recalcula con los estados activos de UC4.5.
+- Se puede eliminar una tarea Pendiente de asignación o Pendiente que jamás se inició. Se revisan los estados anterior y nuevo del historial, las fechas de inicio, finalización y reapertura, y la evidencia de consumo. Una tarea reabierta conserva su antecedente de ejecución. Al eliminar se quita el registro del listado y la bitácora guarda su copia y el historial asociado.
+- Las reservas propias pierden solo el saldo activo sin consumir. El saldo compartido de la tarea vuelve a quedar disponible dentro del paquete. La reserva original del paquete, las reservas de terceros y la existencia física conservan sus valores. Los consumos previos de la tarea de ejemplo de Quillacollo se reconocen al cancelar o completar para evitar contarlos dos veces.
+- Se registra aviso para el trabajador asignado, el supervisor de la sucursal cuando es distinto del autor y el cliente del paquete vinculado, cuando corresponda. Los avisos pendientes se pueden reenviar desde la lista de notificaciones de prueba. La misma clave de operación con el mismo usuario, tarea, versión y motivo evita repetir efectos al reintentar después de guardar.
+
+### Catálogo y acceso del Cliente
+
+- El catálogo muestra paquetes Disponibles sin vínculo de cliente o proyecto y excluye los personalizados y asignados. Ofrece búsqueda por nombre o descripción, filtros combinables de evento, estilo y rango inclusivo de precio, limpieza de filtros, fotos y detalle de plantas, materiales y servicios con cantidades. Al abrir el detalle se comprueba la disponibilidad vigente.
+- El listado y el detalle proyectan campos explícitos, incluidas las imágenes y los componentes. Devuelven el precio de venta y excluyen el costo referencial, los costos individuales, las cotizaciones y demás información interna. Las operaciones de detalle administrativo, componentes, costos, previsualizaciones y cotización comprueban los permisos del perfil en el repositorio.
+- El perfil Cliente de prueba puede recorrer el catálogo con «Probar como». Una cuenta Usuario/Cliente también puede entrar desde **Mi jardín → Paquetes de decoración** (`#usuarios/paquetes`) y la ruta administrativa de tareas exige su propio rol. Los registros de demostración siguen en `localStorage`. La separación de rutas y proyecciones del navegador no sustituye la autorización del servidor ni impide inspeccionar los datos locales o el código fuente. La versión detecta cambios guardados por otra pestaña antes de confirmar. La aplicación carece de transacciones entre dispositivos y de un servicio real de notificaciones en Friends.
+
+### Demostración y pruebas
+
+1. Ejecuta `npm ci` y `npm run dev`. Inicia sesión con la cuenta administrativa de prueba del README y abre **Tareas y decoración → Tareas**. Elige la Supervisora de Central.
+2. Usa **Cancelar** en «Fumigación de rosales del invernadero 2». Cierra primero el modal para comprobar que la tarea sigue igual. Vuelve a abrirlo, escribe un motivo y confirma. Comprueba el historial con **Ver estado**, el aviso y la bitácora.
+3. Usa **Eliminar** en «Poda de árboles frutales» y comprueba la bitácora. Abre «Mantenimiento del jardín de la Casa Ortiz» en la lista para contrastar las acciones disponibles. Reabre «Riego de almácigos» con un motivo y comprueba que sigue sin ofrecer **Eliminar**.
+4. Abre **Paquetes de decoración** y cambia a Cliente. Busca `suculentas`, combina `Cumpleaños`, `Moderno` y un máximo de `1000`, limpia los filtros y abre un detalle. Con la cuenta Usuario del README, abre **Mi jardín → Paquetes de decoración** para revisar la misma vista desde una ventana móvil.
+
+La base integrada de Mayerli, Maya y José aprobó 108 pruebas. `tests/friends-hugo.test.js` añade 40 pruebas. La suite completa aprobó 148, con 0 fallos, y `npm run build` compiló correctamente. Playwright con Edge verificó la cancelación, el cierre del modal, la eliminación, el historial, la bitácora, las restricciones de ejecución y reapertura, el catálogo con imágenes y filtros, el detalle, la pérdida de disponibilidad en otra pestaña y el acceso Cliente a 390 px.
+
+### Decisiones pendientes
+
+- **D-05** continúa pendiente. Como propuesta operativa, la tarea cancelada permanece en la consulta y el historial según los permisos de UC4.2. El tratamiento en reportes requiere confirmación del equipo.
+- El repositorio no incluía los documentos originales de UC4.4 y UC6.3. Las reglas se implementaron con el encargo y las convenciones de Friends. Queda por cotejar con las tarjetas originales el desglose de historias y la matriz de destinatarios.
+- La integración de Friends en una base de datos real y la autorización del catálogo en servidor quedan pendientes. Orden de revisión y fusión en `friends-integracion`: Maya (#4), José (#5) y Hugo.
 
 ## Verificar
 

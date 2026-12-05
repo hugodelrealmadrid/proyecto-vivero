@@ -12,6 +12,7 @@ import Modal from "../../components/Modal.jsx";
 import { Campo, Mensajes, Tabla, useCarga } from "../mapache/Marco.jsx";
 import { MarcoFriends } from "./MarcoFriends.jsx";
 import { BotonesTareaJose, ModalTareaJose } from "./ModificarTarea.jsx";
+import { BitacoraRetiroTareas, BotonesTareaHugo, ModalTareaHugo } from "./TareasHugo.jsx";
 import { repoFriends as repo } from "./repoFriends.js";
 import { dia } from "./datosPrueba.js";
 import { ESTADOS_TAREA, TIPOS_TRABAJO, fecha, hoy, validarTarea } from "./reglas.js";
@@ -545,6 +546,7 @@ function PantallaTareas({ perfil }) {
   const [version, setVersion] = useState(0); // al registrar una tarea se vuelve a consultar la lista (UC4.2)
   const [modal, setModal] = useState(null);
   const [accionJose, setAccionJose] = useState(null); // UC4.3 (ModificarTarea.jsx)
+  const [accionHugo, setAccionHugo] = useState(null);
   const [mensaje, setMensaje] = useState("");
   const [sucursalTrabajadores, setSucursalTrabajadores] = useState(perfil.sucursal_id ?? 1);
 
@@ -558,12 +560,18 @@ function PantallaTareas({ perfil }) {
         <p className="notice-box">Tu rol ({perfil.rol}) solo puede ver sus tareas asignadas. Registrar tareas y ver trabajadores es del Supervisor de la sucursal.</p>
       )}
       <Mensajes mensaje={mensaje} />
-      {/* acciones(t): botones de UC4.3 de José (modificar/reasignar, iniciar, completar, reabrir). UC4.4 de Hugo se agrega aquí también. */}
       <ConsultarTareas
         version={version}
-        acciones={(t) => <BotonesTareaJose tarea={t} perfil={perfil} onAbrir={(accion) => { setMensaje(""); setAccionJose(accion); }} />}
+        acciones={(t) => <>
+          <BotonesTareaJose tarea={t} perfil={perfil} onAbrir={(accion) => { setMensaje(""); setAccionJose(accion); }} />
+          <BotonesTareaHugo tarea={t} onAbrir={(accion) => { setMensaje(""); setAccionHugo(accion); }} />
+        </>}
       />
       <AvisosEnviados key={mensaje} />
+      {puedeRegistrar && <BitacoraRetiroTareas version={version} />}
+      {accionHugo && (
+        <ModalTareaHugo accion={accionHugo} onCerrar={() => setAccionHugo(null)} onHecho={(texto) => { setAccionHugo(null); setMensaje(texto); setVersion((v) => v + 1); }} />
+      )}
       {accionJose && (
         <ModalTareaJose accion={accionJose} onCerrar={() => setAccionJose(null)} onHecho={(texto) => { setAccionJose(null); setMensaje(texto); setVersion((v) => v + 1); }} />
       )}
@@ -616,7 +624,9 @@ export function AvisosEnviados() {
 export default function Tareas() {
   return (
     <MarcoFriends titulo="Asignación de tareas" descripcion="Registrar tarea (UC4.1), consultar estado de tarea (UC4.2) y visualizar trabajadores de la sucursal (UC4.5).">
-      {(perfil) => <PantallaTareas perfil={perfil} />}
+      {(perfil) => perfil.rol === "cliente"
+        ? <p className="notice-box">El Cliente puede consultar el <a href="#tareas/paquete">catálogo de paquetes</a>.</p>
+        : <PantallaTareas perfil={perfil} />}
     </MarcoFriends>
   );
 }

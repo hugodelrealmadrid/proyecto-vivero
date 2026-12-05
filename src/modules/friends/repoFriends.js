@@ -13,8 +13,10 @@
  *   UC6.1 Crear Paquete             → costoNuevoPaquete(), crearPaquete()
  *   UC6.5 Eliminar Paquete          → verificarEliminacion(), eliminarPaquete()
  * El resto de integrantes puede agregar aquí sus operaciones sobre los mismos datos. */
-import { semillaFriends } from "./datosPrueba.js";
+import { PERFIL_CLIENTE_PRUEBA, completarDatosDePrueba, semillaFriends } from "./datosPrueba.js";
+import { operacionesHugo } from "./operacionesHugo.js";
 import { operacionesJose } from "./operacionesJose.js";
+import { ESTADOS_CANCELABLES, motivoNoRetirarTarea, pendienteDelPaquete, reservasPropiasTarea } from "./reglasHugo.js";
 import {
   ESTADOS_ACTIVOS,
   ESTADOS_ASIGNADOS,
@@ -56,22 +58,22 @@ export function createFriendsRepo(storage = globalThis.localStorage, opciones = 
   let perfilId = 2; // por defecto: Lucía, Supervisora de la Sucursal Central
 
   /* ---------------- Almacenamiento ---------------- */
+  const leer = () => {
+    const guardado = storage?.getItem(CLAVE_ALMACEN);
+    return guardado ? completarDatosDePrueba(JSON.parse(guardado)) : semillaFriends(opciones.base);
+  };
   const db = () => {
     if (memoria) return memoria;
     try {
-      const guardado = storage?.getItem(CLAVE_ALMACEN);
-      memoria = guardado ? JSON.parse(guardado) : semillaFriends(opciones.base);
+      memoria = leer();
     } catch {
       memoria = semillaFriends(opciones.base);
     }
     return memoria;
   };
-  const guardar = () => {
-    try {
-      storage?.setItem(CLAVE_ALMACEN, JSON.stringify(memoria));
-    } catch {
-      /* sin almacenamiento disponible: los datos quedan en memoria */
-    }
+  const guardar = () => storage?.setItem(CLAVE_ALMACEN, JSON.stringify(memoria));
+  const refrescar = () => {
+    if (storage) memoria = leer();
   };
 
   /** Todo o nada: si fn lanza un error se descarta cualquier cambio parcial. */
@@ -90,15 +92,21 @@ export function createFriendsRepo(storage = globalThis.localStorage, opciones = 
   };
 
   const nuevoId = (d) => ++d.seq;
+  const siguienteId = (d, entidad, registros) => 1 + Math.max(0, ...registros.map((r) => r.id),
+    ...d.bitacora.filter((b) => b.entidad === entidad && b.accion === "DELETE").map((b) => b.entidad_id));
 
   /* ---------------- Perfil y permisos (T-01) ---------------- */
-  const perfil = (d) => d.perfiles.find((p) => p.id === perfilId) ?? d.perfiles[0];
+  const perfilesDisponibles = (d) => d.perfiles.some((p) => p.rol === "cliente")
+    ? d.perfiles : [...d.perfiles, PERFIL_CLIENTE_PRUEBA];
+  const perfil = (d) => perfilesDisponibles(d).find((p) => p.id === perfilId) ?? d.perfiles[0];
   const esAdmin = (p) => p.rol === "administrador";
   const puedeGestionarTareas = (p, sucursalId) => esAdmin(p) || (p.rol === "supervisor" && p.sucursal_id === Number(sucursalId));
   const puedeGestionarPaquetes = (p) => esAdmin(p) || p.rol === "disenador";
   const exigir = (condicion, mensaje) => {
     if (!condicion) throw new ReglaError(mensaje, "permiso");
   };
+  const exigirGestionPaquetes = (d) => exigir(puedeGestionarPaquetes(perfil(d)), "Solo el Diseñador (Encargado de Paquetes) o el Administrador pueden gestionar paquetes.");
+  const exigirPerfilInterno = (d) => exigir(perfil(d).rol !== "cliente", "Esta consulta es de uso interno.");
 
   const auditar = (d, accion, entidad, registroId, cambios) =>
     d.bitacora.push({ id: nuevoId(d), accion, entidad, entidad_id: registroId, cambios, usuario: perfil(d).nombre, fecha: ahora() });
@@ -127,19 +135,20 @@ export function createFriendsRepo(storage = globalThis.localStorage, opciones = 
     return redondear((existencia?.cantidad ?? 0) - reservado);
   };
 
-  /** Cantidad del material reservada por el paquete que aún no tomó ninguna tarea (T-03: sin duplicar). */
-  const restanteDelPaquete = (d, paqueteId, materialId) => {
-    const reservado = d.reservas
-      .filter((r) => r.paquete_id === Number(paqueteId) && r.material_id === Number(materialId) && r.estado !== "LIBERADA")
-      .reduce((total, r) => total + r.cantidad, 0);
-    return redondear(reservado - tomadoPorTareas(d, paqueteId, materialId));
-  };
   const tomadoPorTareas = (d, paqueteId, materialId) =>
     d.tareas
-      .filter((t) => t.paquete_id === Number(paqueteId) && t.estado !== "CANCELADA")
+      .filter((t) => t.paquete_id === Number(paqueteId) && ESTADOS_CANCELABLES.includes(t.estado))
       .flatMap((t) => t.materiales)
       .filter((m) => m.material_id === Number(materialId))
-      .reduce((total, m) => total + (m.desde_paquete ?? 0), 0);
+      .reduce((total, linea) => total + pendienteDelPaquete(linea), 0);
+
+  /** Saldo sin consumir del paquete, descontando el material comprometido con otras tareas. */
+  const restanteDelPaquete = (d, paqueteId, materialId) => {
+    const sinConsumir = d.reservas
+      .filter((r) => r.paquete_id === Number(paqueteId) && r.material_id === Number(materialId) && r.estado === "ACTIVA")
+      .reduce((total, r) => total + pendiente(r), 0);
+    return redondear(sinConsumir - tomadoPorTareas(d, paqueteId, materialId));
+  };
 
   /** Datos laborales del trabajador para una fecha: carga, disponibilidad y motivo (UC4.5 paso 4). */
   const filaTrabajador = (d, t, fechaProgramada) => {
@@ -191,7 +200,7 @@ export function createFriendsRepo(storage = globalThis.localStorage, opciones = 
       const despues = nuevas.get(mid) ?? 0;
       const consumido = reservas.reduce((t, r) => t + r.consumida, 0);
       const usadoPorTareas = tomadoPorTareas(d, p.id, mid);
-      const minimo = Math.max(consumido, usadoPorTareas);
+      const minimo = redondear(consumido + usadoPorTareas);
       const libre = disponible(d, p.sucursal_id, mid);
       const reservar = Math.max(0, despues - antes);
       return {
@@ -224,6 +233,17 @@ export function createFriendsRepo(storage = globalThis.localStorage, opciones = 
     materiales: t.materiales.map((m) => ({ ...m, material: material(d, m.material_id)?.nombre, unidad: material(d, m.material_id)?.unidad })),
   });
 
+  const filaTareaConsulta = (d, t, p) => {
+    const fila = filaTarea(d, t);
+    if (!puedeGestionarTareas(p, t.sucursal_id)) return fila;
+    return {
+      ...fila,
+      puedeCancelar: !motivoNoRetirarTarea(t, "CANCELAR"),
+      puedeEliminar: !motivoNoRetirarTarea(t, "ELIMINAR", d.historial_tareas.filter((h) => h.tarea_id === t.id),
+        reservasPropiasTarea(d.reservas, t)),
+    };
+  };
+
   /** UC6.5 paso 6 y extensiones 3.a / 6.a. */
   const revisarEliminacion = (d, id) => {
     exigir(puedeGestionarPaquetes(perfil(d)), "Solo el Diseñador (Encargado de Paquetes) o el Administrador pueden eliminar paquetes.");
@@ -240,26 +260,24 @@ export function createFriendsRepo(storage = globalThis.localStorage, opciones = 
   const contextoJose = {
     db, perfil, exigir, esAdmin, puedeGestionarTareas, puedeGestionarPaquetes, transaccion, nuevoId, auditar, notificar, ahora, opciones, copia,
     material, trabajador, sucursal, paquete, disponible, restanteDelPaquete, materialesDe, costoDeElemento, filaPaquete,
-    // Vuelve a leer los datos guardados: otra pestaña pudo cambiarlos y la versión de cada registro debe compararse con lo último.
-    refrescar: () => {
-      if (storage) memoria = null;
-    },
+    refrescar, exigirGestionPaquetes, siguienteId,
   };
 
   return {
     modo: "prueba",
     ...operacionesJose(contextoJose),
+    ...operacionesHugo({ ...contextoJose, filaTarea, pendiente, nombreElemento }),
 
     /* ---------------- Perfiles de prueba (T-01) ---------------- */
     async listarPerfiles() {
-      return copia(db().perfiles).map((p) => ({ ...p, sucursal: sucursal(db(), p.sucursal_id)?.nombre ?? "Todas" }));
+      return copia(perfilesDisponibles(db())).map((p) => ({ ...p, sucursal: sucursal(db(), p.sucursal_id)?.nombre ?? "Todas" }));
     },
     perfilActual() {
       const d = db();
       return { ...copia(perfil(d)), sucursal: sucursal(d, perfil(d).sucursal_id)?.nombre ?? "Todas" };
     },
     usarPerfil(id) {
-      if (db().perfiles.some((p) => p.id === Number(id))) perfilId = Number(id);
+      if (perfilesDisponibles(db()).some((p) => p.id === Number(id))) perfilId = Number(id);
     },
 
     /* ---------------- UC4.5 Visualizar Trabajador ---------------- */
@@ -296,6 +314,7 @@ export function createFriendsRepo(storage = globalThis.localStorage, opciones = 
     /** Extensiones 5.a y 9.a: revalida la disponibilidad antes de llevarlo al formulario de UC4.1. */
     async verificarTrabajador(id, sucursal_id, fecha_programada) {
       const d = db();
+      exigir(puedeGestionarTareas(perfil(d), sucursal_id), "Solo el Supervisor de la sucursal o el Administrador pueden verificar trabajadores.");
       const t = trabajador(d, id);
       if (!t || !t.activo) throw new ReglaError("El trabajador ya no se encuentra activo.", "trabajador_id");
       if (t.sucursal_id !== Number(sucursal_id)) throw new ReglaError("El trabajador pertenece a otra sucursal.", "trabajador_id");
@@ -311,6 +330,7 @@ export function createFriendsRepo(storage = globalThis.localStorage, opciones = 
       const p = perfil(d);
       const sucursales = d.sucursales.filter((s) => puedeGestionarTareas(p, s.id));
       const sid = Number(sucursal_id ?? p.sucursal_id ?? sucursales[0]?.id);
+      exigir(puedeGestionarTareas(p, sid), "Solo el Supervisor de la sucursal o el Administrador pueden consultar los materiales para tareas.");
       return {
         sucursales: copia(sucursales),
         sucursal_id: sid,
@@ -332,6 +352,7 @@ export function createFriendsRepo(storage = globalThis.localStorage, opciones = 
      * datos.clave: identificador del formulario; un reintento con la misma clave no duplica la tarea.
      */
     async registrarTarea(datos) {
+      refrescar();
       const d = db();
       const p = perfil(d);
       const sid = Number(datos.sucursal_id ?? p.sucursal_id);
@@ -394,7 +415,7 @@ export function createFriendsRepo(storage = globalThis.localStorage, opciones = 
       return transaccion((dd) => {
         const tarea = {
           // Correlativo propio de las tareas: TAR-00001, TAR-00002…
-          id: Math.max(0, ...dd.tareas.map((t) => t.id)) + 1, sucursal_id: sid, tipo_trabajo: datos.tipo_trabajo, descripcion: normalizar(datos.descripcion),
+          id: siguienteId(dd, "tarea", dd.tareas), sucursal_id: sid, tipo_trabajo: datos.tipo_trabajo, descripcion: normalizar(datos.descripcion),
           ubicacion: normalizar(datos.ubicacion), fecha_programada: datos.fecha_programada, prioridad: datos.prioridad,
           estado: elegido ? "PENDIENTE" : "PENDIENTE_ASIGNACION", trabajador_id: elegido?.id ?? null, paquete_id: paq?.id ?? null,
           materiales: lineas.map(({ material_id, cantidad, desde_paquete }) => ({ material_id, cantidad, desde_paquete })),
@@ -433,10 +454,13 @@ export function createFriendsRepo(storage = globalThis.localStorage, opciones = 
 
     /* ---------------- Notificaciones (apoyo a T-07) ---------------- */
     async listarNotificaciones() {
+      exigirPerfilInterno(db());
       return copia(db().notificaciones).sort((a, b) => b.id - a.id);
     },
     /** Reenvía las notificaciones que quedaron pendientes por una falla de envío. */
     async reenviarPendientes() {
+      refrescar();
+      exigirPerfilInterno(db());
       return transaccion((dd) => {
         const pendientes = dd.notificaciones.filter((n) => n.estado === "PENDIENTE");
         if (!opciones.fallarNotificaciones) pendientes.forEach((n) => Object.assign(n, { estado: "ENVIADA", enviada_en: ahora() }));
@@ -452,6 +476,7 @@ export function createFriendsRepo(storage = globalThis.localStorage, opciones = 
     },
     async detallePaquete(id) {
       const d = db();
+      exigirGestionPaquetes(d);
       const p = paquete(d, id);
       if (!p) throw new ReglaError("El paquete no se encuentra disponible."); // extensión 2.b
       return {
@@ -461,12 +486,14 @@ export function createFriendsRepo(storage = globalThis.localStorage, opciones = 
     },
     async catalogoElementos() {
       const d = db();
+      exigirGestionPaquetes(d);
       return { plantas: copia(d.plantas), materiales: copia(d.materiales), servicios: copia(d.servicios) };
     },
 
     /** Pasos 6 y 7: recalcula costo y precio sugerido, y revisa reservas y disponibilidad (sin guardar). */
     async previsualizarCambios(id, datos) {
       const d = db();
+      exigirGestionPaquetes(d);
       const p = paquete(d, id);
       if (!p) throw new ReglaError("El paquete no se encuentra disponible.");
       const elementos = (datos.elementos ?? []).filter((el) => el.ref_id);
@@ -491,6 +518,7 @@ export function createFriendsRepo(storage = globalThis.localStorage, opciones = 
      * confirmación de la alerta de aumento de costo mayor al 10 % (extensión 6.a).
      */
     async modificarPaquete(id, datos, { version, confirmaAumento = false } = {}) {
+      refrescar();
       const d = db();
       const yo = perfil(d);
       exigir(puedeGestionarPaquetes(yo), "Solo el Diseñador (Encargado de Paquetes) o el Administrador pueden modificar paquetes.");
@@ -598,16 +626,18 @@ export function createFriendsRepo(storage = globalThis.localStorage, opciones = 
      * Solo lee: consultar no cambia nada (extensión *.a).
      */
     async consultarTareas(filtros = {}) {
+      refrescar();
       const d = db();
       const p = perfil(d);
       const visibles = d.tareas.filter((t) => puedeVerTarea(p, t));
       return filtrarTareas(visibles, filtros)
-        .map((t) => filaTarea(d, t))
+        .map((t) => filaTareaConsulta(d, t, p))
         .sort((a, b) => a.fecha_programada.localeCompare(b.fecha_programada) || b.id - a.id);
     },
 
     /** Opciones de los filtros: estados y los trabajadores que aparecen en las tareas visibles. */
     async opcionesConsulta() {
+      refrescar();
       const d = db();
       const p = perfil(d);
       const visibles = d.tareas.filter((t) => puedeVerTarea(p, t));
@@ -627,6 +657,7 @@ export function createFriendsRepo(storage = globalThis.localStorage, opciones = 
      * (fecha, hora y usuario). Extensión 3.a: la tarea ya no existe.
      */
     async detalleTarea(id) {
+      refrescar();
       const d = db();
       const p = perfil(d);
       const t = d.tareas.find((x) => x.id === Number(id));
@@ -646,6 +677,7 @@ export function createFriendsRepo(storage = globalThis.localStorage, opciones = 
     /** Paso 7: costo referencial de los elementos elegidos (sin guardar nada). */
     async costoNuevoPaquete(elementos = []) {
       const d = db();
+      exigirGestionPaquetes(d);
       return costoReferencial(elementos.filter((el) => el.ref_id && Number.isFinite(aNumero(el.cantidad))), costoDeElemento(d));
     },
 
@@ -656,6 +688,7 @@ export function createFriendsRepo(storage = globalThis.localStorage, opciones = 
      * control.clave: identificador del formulario; un reintento con la misma clave no duplica el paquete.
      */
     async crearPaquete(datos, { confirmaPrecioBajo = false, clave = null } = {}) {
+      refrescar();
       const d = db();
       const yo = perfil(d);
       exigir(puedeGestionarPaquetes(yo), "Solo el Diseñador (Encargado de Paquetes) o el Administrador pueden crear paquetes.");
@@ -686,7 +719,7 @@ export function createFriendsRepo(storage = globalThis.localStorage, opciones = 
       return transaccion((dd) => {
         const fechaHora = ahora();
         const paq = {
-          id: Math.max(0, ...dd.paquetes.map((p) => p.id)) + 1,
+          id: siguienteId(dd, "paquete", dd.paquetes),
           ...nuevo, estado: "DISPONIBLE",
           especificaciones: normalizar(datos.descripcion),
           imagenes: (datos.imagenes ?? []).map(({ nombre, datos: url }) => ({ nombre: normalizar(nombre) || "imagen", datos: url })),
@@ -713,6 +746,7 @@ export function createFriendsRepo(storage = globalThis.localStorage, opciones = 
      * control.version: versión leída al confirmar; si otro usuario lo cambió, no se elimina.
      */
     async eliminarPaquete(id, { version } = {}) {
+      refrescar();
       const { paquete: p, motivo } = revisarEliminacion(db(), id);
       if (motivo) throw new ReglaError(motivo, "asociado"); // 6.a: el paquete permanece registrado
       if (version != null && Number(version) !== p.version)
@@ -728,11 +762,15 @@ export function createFriendsRepo(storage = globalThis.localStorage, opciones = 
 
     /* ---------------- Utilidades de prueba ---------------- */
     async bitacora() {
+      exigirPerfilInterno(db());
       return copia(db().bitacora);
     },
     disponible: (sucursalId, materialId) => disponible(db(), sucursalId, materialId),
-    _db: () => db(),
+    ...(storage == null || storage !== globalThis.localStorage ? {
+      _db: () => { exigirPerfilInterno(db()); return db(); },
+    } : {}),
     reiniciar() {
+      exigirPerfilInterno(db());
       memoria = semillaFriends(opciones.base);
       guardar();
     },
@@ -741,3 +779,7 @@ export function createFriendsRepo(storage = globalThis.localStorage, opciones = 
 
 /** Instancia que usa la aplicación (datos de prueba en el navegador). */
 export const repoFriends = createFriendsRepo();
+export const catalogoFriends = {
+  consultarCatalogoPaquetes: repoFriends.consultarCatalogoPaquetes,
+  detalleCatalogoPaquete: repoFriends.detalleCatalogoPaquete,
+};

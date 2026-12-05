@@ -28,6 +28,7 @@ import {
   hoy,
   normalizar,
   redondear,
+  versionDeTarea as versionDe,
 } from "./reglas.js";
 import {
   ACCIONES_ESTADO,
@@ -47,7 +48,6 @@ import {
 } from "./reglasJose.js";
 
 const PRIORIDAD = { ALTA: "Alta", MEDIA: "Media", BAJA: "Baja" };
-const versionDe = (t) => t.version ?? 1; // las tareas de los datos de prueba no traen versión
 
 export function operacionesJose(c) {
   const { copia, ahora, exigir, nuevoId, auditar, notificar, transaccion, opciones } = c;
@@ -330,17 +330,21 @@ export function operacionesJose(c) {
             const mat = c.material(dd, linea.material_id);
             const dado = (datos.materiales_usados ?? []).find((u) => Number(u.material_id) === linea.material_id);
             const usada = dado === undefined ? linea.cantidad : redondear(aNumero(dado.cantidad));
+            const yaUsada = linea.cantidad_usada ?? 0;
+            if (usada < yaUsada) throw new ReglaError(`La cantidad de ${mat?.nombre} no puede ser menor que la ya consumida (${yaUsada}).`, "materiales_usados");
             const delPaquete = Math.min(usada, linea.desde_paquete ?? 0);
-            let resto = redondear(usada - delPaquete);
+            const delPaqueteYaUsado = Math.min(yaUsada, linea.desde_paquete ?? 0);
+            let resto = redondear(usada - delPaquete - (yaUsada - delPaqueteYaUsado));
 
             // 1) lo usado que ya estaba reservado por el paquete (T-03: sin duplicar la reserva)
-            let porConsumir = delPaquete;
-            for (const r of dd.reservas.filter((x) => x.paquete_id === actual.paquete_id && x.material_id === linea.material_id && x.estado !== "LIBERADA")) {
+            let porConsumir = redondear(delPaquete - delPaqueteYaUsado);
+            for (const r of dd.reservas.filter((x) => actual.paquete_id != null && x.paquete_id === actual.paquete_id && x.material_id === linea.material_id && x.estado === "ACTIVA")) {
               const toma = Math.min(porConsumir, r.cantidad - r.consumida);
               r.consumida = redondear(r.consumida + toma);
               porConsumir = redondear(porConsumir - toma);
               if (r.consumida === r.cantidad) r.estado = "CONSUMIDA";
             }
+            if (porConsumir > 0) throw new ReglaError(`La reserva del paquete no alcanza para completar ${mat?.nombre}.`, "reservas");
             // 2) lo usado de la reserva propia de la tarea; el sobrante se libera
             let sobrante = 0;
             for (const r of dd.reservas.filter((x) => x.tarea_id === actual.id && x.material_id === linea.material_id && x.estado === "ACTIVA")) {
@@ -355,9 +359,10 @@ export function operacionesJose(c) {
             }
             // 3) descuento físico del inventario de todo lo usado
             const existencia = dd.existencias.find((e) => e.sucursal_id === sid && e.material_id === linea.material_id);
-            if (usada > 0) {
-              if (!existencia || existencia.cantidad < usada) throw new ReglaError(`No se pudo descontar ${mat?.nombre}: la existencia es menor a lo usado. La tarea sigue En Trabajo.`, "materiales_usados");
-              existencia.cantidad = redondear(existencia.cantidad - usada);
+            const nuevoConsumo = redondear(usada - yaUsada);
+            if (nuevoConsumo > 0) {
+              if (!existencia || existencia.cantidad < nuevoConsumo) throw new ReglaError(`No se pudo descontar ${mat?.nombre}: la existencia es menor a lo usado. La tarea sigue En Trabajo.`, "materiales_usados");
+              existencia.cantidad = redondear(existencia.cantidad - nuevoConsumo);
             }
             // 4) si se usó más de lo reservado, el excedente no puede quitarle material a las reservas de otros
             const libre = c.disponible(dd, sid, linea.material_id);
@@ -445,6 +450,7 @@ export function operacionesJose(c) {
     /** Costo referencial y reservas que haría el paquete, sin guardar nada. */
     async previsualizarPersonalizado({ elementos = [], sucursal_id } = {}) {
       const d = c.db();
+      c.exigirGestionPaquetes(d);
       const lista = elementos.filter((el) => el.ref_id && Number.isFinite(aNumero(el.cantidad)));
       return {
         costo: costoReferencial(lista, c.costoDeElemento(d)),
@@ -481,7 +487,7 @@ export function operacionesJose(c) {
       return transaccion((dd) => {
         const numero = dd.paquetes.filter((x) => x.tipo === "PERSONALIZADO").length + 1;
         const paq = {
-          id: Math.max(0, ...dd.paquetes.map((x) => x.id)) + 1, tipo: "PERSONALIZADO", codigo: codigoPaquetePersonalizado(numero),
+          id: c.siguienteId(dd, "paquete", dd.paquetes), tipo: "PERSONALIZADO", codigo: codigoPaquetePersonalizado(numero),
           nombre: normalizar(datos.nombre), tipo_evento: normalizar(datos.tipo_evento) || "Personalizado", estilo: normalizar(datos.estilo) || "A medida",
           estado: "COTIZADO", especificaciones: normalizar(datos.descripcion), elementos, precio,
           cliente_id: cliente.id, sucursal_id: Number(datos.sucursal_id), ubicacion: normalizar(datos.ubicacion), fecha_entrega: datos.fecha_entrega,
@@ -529,6 +535,7 @@ export function operacionesJose(c) {
     /** Reservas que haría la asignación en la sucursal elegida (informa la falta de disponibilidad antes de guardar). */
     async previsualizarAsignacion(paqueteId, { sucursal_id } = {}) {
       const d = c.db();
+      c.exigirGestionPaquetes(d);
       const paq = c.paquete(d, paqueteId);
       if (!paq) throw new ReglaError("El paquete no se encuentra disponible.", "no_existe");
       const reutiliza = paq.estado !== "DISPONIBLE";
@@ -588,7 +595,7 @@ export function operacionesJose(c) {
         const base = c.paquete(dd, origen.id);
         const { imagenes, clave: _clave, id: _id, ...resto } = copia(base);
         const paq = {
-          ...resto, id: Math.max(0, ...dd.paquetes.map((x) => x.id)) + 1, tipo: "ASIGNADO", origen_id: base.id, estado: "COTIZADO",
+          ...resto, id: c.siguienteId(dd, "paquete", dd.paquetes), tipo: "ASIGNADO", origen_id: base.id, estado: "COTIZADO",
           cliente_id: cliente.id, proyecto_id: proyecto?.id ?? null, sucursal_id: Number(datos.sucursal_id),
           ubicacion: normalizar(datos.ubicacion), fecha_entrega: datos.fecha_entrega, version: 1,
           creado_por: c.perfil(dd).nombre, creado_en: ahora(), actualizado_en: ahora(), clave,
@@ -605,6 +612,7 @@ export function operacionesJose(c) {
     /** Cotización vigente de un paquete (la última versión) o null. */
     async cotizacionVigente(paqueteId) {
       const d = c.db();
+      c.exigirGestionPaquetes(d);
       const paq = c.paquete(d, paqueteId);
       if (!paq) throw new ReglaError("El paquete no se encuentra disponible.", "no_existe");
       const ultima = d.cotizaciones.filter((x) => x.paquete_id === paq.id).sort((a, b) => b.version - a.version)[0];
