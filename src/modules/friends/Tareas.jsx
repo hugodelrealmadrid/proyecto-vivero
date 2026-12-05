@@ -11,6 +11,7 @@ import { useCallback, useEffect, useState } from "react";
 import Modal from "../../components/Modal.jsx";
 import { Campo, Mensajes, Tabla, useCarga } from "../mapache/Marco.jsx";
 import { MarcoFriends } from "./MarcoFriends.jsx";
+import { BotonesTareaJose, ModalTareaJose } from "./ModificarTarea.jsx";
 import { repoFriends as repo } from "./repoFriends.js";
 import { dia } from "./datosPrueba.js";
 import { ESTADOS_TAREA, TIPOS_TRABAJO, fecha, hoy, validarTarea } from "./reglas.js";
@@ -440,7 +441,8 @@ function DetalleTarea({ id, onCerrar, onYaNoExiste }) {
               { titulo: "Usuario", valor: (h) => h.usuario ?? "—" },
               {
                 titulo: "Cambio",
-                valor: (h) => (h.estado_anterior
+                // una modificación sin cambio de estado (UC4.3) muestra solo el estado actual
+                valor: (h) => (h.estado_anterior && h.estado_anterior !== h.estado_nuevo
                   ? <>{ESTADOS_TAREA[h.estado_anterior] ?? h.estado_anterior} → <EstadoTarea valor={h.estado_nuevo} /></>
                   : <EstadoTarea valor={h.estado_nuevo} />),
               },
@@ -542,6 +544,7 @@ function PantallaTareas({ perfil }) {
   const puedeRegistrar = perfil.rol === "supervisor" || perfil.rol === "administrador";
   const [version, setVersion] = useState(0); // al registrar una tarea se vuelve a consultar la lista (UC4.2)
   const [modal, setModal] = useState(null);
+  const [accionJose, setAccionJose] = useState(null); // UC4.3 (ModificarTarea.jsx)
   const [mensaje, setMensaje] = useState("");
   const [sucursalTrabajadores, setSucursalTrabajadores] = useState(perfil.sucursal_id ?? 1);
 
@@ -555,8 +558,15 @@ function PantallaTareas({ perfil }) {
         <p className="notice-box">Tu rol ({perfil.rol}) solo puede ver sus tareas asignadas. Registrar tareas y ver trabajadores es del Supervisor de la sucursal.</p>
       )}
       <Mensajes mensaje={mensaje} />
-      <ConsultarTareas version={version} />
+      {/* acciones(t): botones de UC4.3 de José (modificar/reasignar, iniciar, completar, reabrir). UC4.4 de Hugo se agrega aquí también. */}
+      <ConsultarTareas
+        version={version}
+        acciones={(t) => <BotonesTareaJose tarea={t} perfil={perfil} onAbrir={(accion) => { setMensaje(""); setAccionJose(accion); }} />}
+      />
       <AvisosEnviados key={mensaje} />
+      {accionJose && (
+        <ModalTareaJose accion={accionJose} onCerrar={() => setAccionJose(null)} onHecho={(texto) => { setAccionJose(null); setMensaje(texto); setVersion((v) => v + 1); }} />
+      )}
       {modal === "registrar" && (
         <RegistrarTarea perfil={perfil} onCerrar={() => setModal(null)} onHecho={(texto) => { setModal(null); setMensaje(texto); setVersion((v) => v + 1); }} />
       )}

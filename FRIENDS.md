@@ -81,6 +81,29 @@ Para José y Hugo: `ConsultarTareas` recibe `acciones={(t) => …}` para agregar
 - **D-07** consulta de tareas por el Cliente: no se le da acceso; sigue recibiendo solo notificaciones.
 - **D-08** precio menor al costo: igual que en UC6.4, solo se avisa; en UC6.1 el Diseñador debe marcar que desea mantenerlo.
 
+## Parte de José Yanarico
+
+| Caso de uso / historia | Dónde está |
+| --- | --- |
+| UC4.3 Modificar / Reasignar Tarea (HU-4.3a, 4.3b, 4.3c) | `ModificarTarea.jsx` → `ModificarTarea`, `CambiarEstadoTarea`, botones `BotonesTareaJose`; `operacionesJose.js` → `modificarTarea()`, `candidatosReasignacion()`, `cambiarEstadoTarea()` |
+| UC6.2 Crear Paquete Personalizado (HU-6.2a, 6.2b) | `PaquetesJose.jsx` → `PaquetePersonalizado`; `operacionesJose.js` → `previsualizarPersonalizado()`, `crearPaquetePersonalizado()`, `reenviarCotizacion()` |
+| UC6.6 Asignar Paquete a Cliente/Proyecto (HU-6.6a, 6.6b) | `PaquetesJose.jsx` → `AsignarPaquete`, `AprobarCotizacion`; `operacionesJose.js` → `previsualizarAsignacion()`, `asignarPaquete()`, `registrarAprobacion()` |
+| Reglas puras (transiciones de estado, validación de edición, paquete personalizado, asignación, aprobación) | `reglasJose.js` |
+| Pruebas (43) | `tests/friends-jose.test.js` |
+
+Se engancha en `repoFriends.js` con una sola línea (`...operacionesJose(contextoJose)`), y en `Tareas.jsx` / `Paquetes.jsx` con los botones y el modal de cada pantalla.
+
+### Qué cubre
+
+- **UC4.3**: el Supervisor modifica tipo, descripción, ubicación, fecha, prioridad y trabajador de tareas Pendiente de asignación, Pendiente o En Trabajo; las Completadas y Canceladas se bloquean. Reasignar exige motivo, mismo sucursal, especialidad y disponibilidad, y no se permite con la tarea En Trabajo; se notifica al trabajador anterior y al nuevo y queda historial con valores anteriores y nuevos. Control de versión: si otra pestaña cambió la tarea se muestra el conflicto y se puede cargar lo actual. Iniciar, Completar (descuenta materiales y libera lo sobrante, todo o nada) y Reabrir (con motivo, devuelve inventario y revalida reservas).
+- **UC6.2**: paquete personalizado para un cliente con código único, estado «Cotizado», fuera del catálogo; reserva materiales de la sucursal elegida, genera cotización v1 y la notifica; faltante de inventario, precio menor al costo (con confirmación) y reintento sin duplicar; todo o nada. Si la notificación falla, la cotización queda pendiente y se puede reenviar.
+- **UC6.6**: asigna un paquete del catálogo a un cliente (y proyecto del mismo cliente): crea la copia del cliente (tipo «Asignado»), con reservas y cotización; si ya existe el vínculo para esa fecha se reutiliza. Aprobar cotización pasa de Cotizado a Aceptado con evidencia (5 a 300 caracteres).
+
+### Decisiones tomadas
+
+- **D-02** sin decidir en la documentación: se usó la propuesta (reabrir devuelve el inventario descontado y exige motivo; una tarea En Trabajo no se reasigna).
+- Los paquetes asignados son una copia del cliente: el del catálogo nunca se consume.
+
 ## Verificar
 
 ```cmd

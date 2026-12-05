@@ -14,6 +14,7 @@
  *   UC6.5 Eliminar Paquete          → verificarEliminacion(), eliminarPaquete()
  * El resto de integrantes puede agregar aquí sus operaciones sobre los mismos datos. */
 import { semillaFriends } from "./datosPrueba.js";
+import { operacionesJose } from "./operacionesJose.js";
 import {
   ESTADOS_ACTIVOS,
   ESTADOS_ASIGNADOS,
@@ -235,8 +236,19 @@ export function createFriendsRepo(storage = globalThis.localStorage, opciones = 
     return { paquete: p, motivo };
   };
 
+  /* Parte de José: las operaciones viven en operacionesJose.js y usan estas mismas piezas del repositorio. */
+  const contextoJose = {
+    db, perfil, exigir, esAdmin, puedeGestionarTareas, puedeGestionarPaquetes, transaccion, nuevoId, auditar, notificar, ahora, opciones, copia,
+    material, trabajador, sucursal, paquete, disponible, restanteDelPaquete, materialesDe, costoDeElemento, filaPaquete,
+    // Vuelve a leer los datos guardados: otra pestaña pudo cambiarlos y la versión de cada registro debe compararse con lo último.
+    refrescar: () => {
+      if (storage) memoria = null;
+    },
+  };
+
   return {
     modo: "prueba",
+    ...operacionesJose(contextoJose),
 
     /* ---------------- Perfiles de prueba (T-01) ---------------- */
     async listarPerfiles() {
