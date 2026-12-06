@@ -347,7 +347,11 @@ export function createFriendsSupabaseRepo(client) {
 
     /* ---------------- Notificaciones ---------------- */
     async listarNotificaciones() {
-      return (await rpc("friends_mis_notificaciones")).map((n) => ({ ...n, estado: "ENVIADA", destinatario: perfil.nombre, enviada_en: n.fecha }));
+      // La base solo devuelve las notificaciones propias: el destinatario es la persona con sesión.
+      // destinatario_tipo lo usa la tabla de avisos ("Para: Nombre (jardinero)").
+      return (await rpc("friends_mis_notificaciones")).map((n) => ({
+        ...n, estado: "ENVIADA", destinatario: perfil?.nombre ?? "", destinatario_tipo: (perfil?.rol ?? "usuario").toUpperCase(), enviada_en: n.fecha,
+      }));
     },
     async reenviarPendientes() {
       return 0; // en la base las notificaciones se guardan al instante: no quedan pendientes

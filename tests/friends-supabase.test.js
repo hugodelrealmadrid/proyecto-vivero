@@ -114,3 +114,16 @@ test("UC6.2 y UC6.6 todavía avisan que siguen solo con datos de prueba", async 
   const repo = createFriendsSupabaseRepo(clienteFalso());
   await assert.rejects(() => repo.asignarPaquete(1, {}), { campo: "pendiente" });
 });
+
+test("notificaciones: traen el destinatario y su tipo para la tabla de avisos", async () => {
+  const cliente = clienteFalso({
+    friends_yo: { id: "u1", nombre: "Jardinero Demo Friends", rol: "jardinero", sucursal_id: 8 },
+    friends_mis_notificaciones: [{ id: 1, mensaje: "Tienes una tarea nueva", fecha: "2026-12-06T18:00:00Z", medio: "APP", leida: false }],
+  });
+  const repo = createFriendsSupabaseRepo(cliente);
+  await repo.cargarPerfil();
+  const [aviso] = await repo.listarNotificaciones();
+  assert.equal(aviso.destinatario, "Jardinero Demo Friends");
+  assert.equal(aviso.destinatario_tipo, "JARDINERO");
+  assert.equal(aviso.estado, "ENVIADA");
+});
