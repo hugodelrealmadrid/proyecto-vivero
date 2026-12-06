@@ -1,6 +1,7 @@
 import EmptyTable from "../components/EmptyTable.jsx";
 import Icon from "../components/Icon.jsx";
 import { useAuth } from "../auth/AuthContext.jsx";
+import CatalogoPaquetes from "../modules/friends/CatalogoPaquetes.jsx";
 const userSections = [
   {
     key: "plantas",
@@ -31,6 +32,11 @@ const userSections = [
       "Fecha de inicio",
       "Fecha de fin",
     ],
+  },
+  {
+    key: "paquetes",
+    name: "Paquetes de decoración",
+    icon: "plant",
   },
   {
     key: "perfil",
@@ -91,7 +97,9 @@ export default function UserPage({ sectionKey }) {
           </a>
         ))}
       </nav>
-      {section ? (
+      {section?.key === "paquetes" ? (
+        <section className="section-panel"><CatalogoPaquetes /></section>
+      ) : section ? (
         <section className="section-panel">
           <div className="panel-heading">
             <h2>{section.name}</h2>
@@ -140,7 +148,7 @@ export default function UserPage({ sectionKey }) {
                   <Icon name={s.icon} />
                   <h2>{s.name}</h2>
                 </div>
-                <p className="notice">Sin registros</p>
+                {s.key !== "paquetes" && <p className="notice">Sin registros</p>}
                 <a className="button" href={`#usuarios/${s.key}`}>
                   Abrir sección
                 </a>

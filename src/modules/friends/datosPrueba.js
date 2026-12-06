@@ -11,10 +11,35 @@ export function dia(dias, base = new Date()) {
   return hoy(f);
 }
 
+export const PERFIL_CLIENTE_PRUEBA = { id: 6, nombre: "Carla Méndez Ortiz", rol: "cliente", sucursal_id: null };
+
+const IMAGENES_CATALOGO = {
+  1: { nombre: "Arco de rosas y helechos en un jardín", datos: "/friends/boda-jardin-clasico.jpg" },
+  2: { nombre: "Suculentas en macetas sobre una mesa", datos: "/friends/cumpleanos-suculento.jpg" },
+};
+
+export function imagenesCatalogoInicial(paquete) {
+  // Las dos fichas de prueba originales no tienen creado_en ni imágenes guardadas.
+  const imagen = !paquete.creado_en && IMAGENES_CATALOGO[paquete.id];
+  return imagen ? [imagen] : [];
+}
+
+export function completarDatosDePrueba(datos) {
+  // En el conjunto original, los consumos de las reservas 105 y 106 corresponden a la tarea 6.
+  const tarea = datos.tareas.find((t) => t.clave === "semilla-6" && t.estado === "EN_TRABAJO" && !t.reabierta_en);
+  if (tarea) {
+    for (const linea of tarea.materiales) {
+      const reserva = datos.reservas.find((r) => [105, 106].includes(r.id) && r.paquete_id === tarea.paquete_id && r.material_id === linea.material_id);
+      if (reserva) linea.cantidad_usada ??= Math.min(linea.desde_paquete, reserva.consumida);
+    }
+  }
+  return datos;
+}
+
 export function semillaFriends(base = new Date()) {
   const T0 = new Date(base.getFullYear(), base.getMonth(), base.getDate() - 10, 9).toISOString();
   const d = (n) => dia(n, base);
-  return {
+  return completarDatosDePrueba({
     seq: 5000,
 
     sucursales: [
@@ -29,6 +54,7 @@ export function semillaFriends(base = new Date()) {
       { id: 3, nombre: "Jorge Vargas Cruz", rol: "supervisor", sucursal_id: 2 },
       { id: 4, nombre: "Andrea Salazar Ríos", rol: "disenador", sucursal_id: 1, trabajador_id: 5 },
       { id: 5, nombre: "Pedro Quispe Choque", rol: "jardinero", sucursal_id: 1, trabajador_id: 1 },
+      { ...PERFIL_CLIENTE_PRUEBA },
     ],
 
     /* Trabajadores (jardineros y diseñadores) con su especialidad y disponibilidad. */
@@ -176,5 +202,5 @@ export function semillaFriends(base = new Date()) {
     ],
     notificaciones: [],
     bitacora: [],
-  };
+  });
 }

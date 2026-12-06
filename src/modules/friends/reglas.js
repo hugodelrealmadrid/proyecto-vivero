@@ -25,6 +25,7 @@ export const ESTADOS_TAREA = {
 
 /** Estados que cuentan como "carga de trabajo" (HU-4.5: carga = tareas Pendiente / En Trabajo). */
 export const ESTADOS_ACTIVOS = ["PENDIENTE", "EN_TRABAJO"];
+export const versionDeTarea = (tarea) => tarea.version ?? 1;
 
 /** Estados de un paquete de decoración (UC6.1 a UC6.6). */
 export const ESTADOS_PAQUETE = {

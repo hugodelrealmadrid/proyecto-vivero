@@ -21,6 +21,7 @@ export const ROL_NOMBRE = {
   supervisor: "Supervisor",
   disenador: "Diseñador (Encargado de Paquetes)",
   jardinero: "Trabajador / Jardinero",
+  cliente: "Cliente",
 };
 
 export function MarcoFriends({ titulo, descripcion, children }) {
@@ -52,7 +53,7 @@ export function MarcoFriends({ titulo, descripcion, children }) {
           <div className="notice-box friends-prueba">
             <p>
               <strong>Datos de prueba del Grupo Friends.</strong> Se guardan solo en este navegador.{" "}
-              <button
+              {perfil.rol !== "cliente" && <button
                 type="button"
                 className="text-button"
                 onClick={() => {
@@ -61,7 +62,7 @@ export function MarcoFriends({ titulo, descripcion, children }) {
                 }}
               >
                 Reiniciar datos de prueba
-              </button>
+              </button>}
             </p>
             <label className="form-field friends-perfil">
               Probar como

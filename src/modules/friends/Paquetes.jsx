@@ -11,6 +11,7 @@ import { useEffect, useState } from "react";
 import Modal from "../../components/Modal.jsx";
 import { Campo, Mensajes, Tabla, useCarga } from "../mapache/Marco.jsx";
 import { MarcoFriends } from "./MarcoFriends.jsx";
+import CatalogoPaquetes from "./CatalogoPaquetes.jsx";
 import { AvisosEnviados } from "./Tareas.jsx";
 import { BarraPaqueteJose, BotonesPaqueteJose, ModalPaqueteJose, reenviarCotizacionJose, resumenAuditoriaPaquete } from "./PaquetesJose.jsx";
 import { repoFriends as repo } from "./repoFriends.js";
@@ -616,10 +617,22 @@ function PantallaPaquetes({ perfil }) {
   );
 }
 
+function VistasPaquetes({ perfil }) {
+  const [gestion, setGestion] = useState(false);
+  const puedeGestionar = ["administrador", "disenador"].includes(perfil.rol);
+  return <>
+    {puedeGestionar && <div className="action-row mapache-toolbar">
+      <button type="button" className={`button${gestion ? "" : " primary"}`} aria-pressed={!gestion} onClick={() => setGestion(false)}>Catálogo de paquetes</button>
+      <button type="button" className={`button${gestion ? " primary" : ""}`} aria-pressed={gestion} onClick={() => setGestion(true)}>Gestionar paquetes</button>
+    </div>}
+    {puedeGestionar && gestion ? <PantallaPaquetes perfil={perfil} /> : <CatalogoPaquetes />}
+  </>;
+}
+
 export default function Paquetes() {
   return (
-    <MarcoFriends titulo="Paquetes de decoración" descripcion="Crear paquete y definir precio (UC6.1), modificar paquete (UC6.4) y eliminar paquete (UC6.5).">
-      {(perfil) => <PantallaPaquetes perfil={perfil} />}
+    <MarcoFriends titulo="Paquetes de decoración" descripcion="Consulta los paquetes disponibles para tu evento.">
+      {(perfil) => <VistasPaquetes perfil={perfil} />}
     </MarcoFriends>
   );
 }
