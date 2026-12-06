@@ -9,10 +9,10 @@
  *   paquete sin asignación → DISPONIBLE · cotización ACEPTADA → ACEPTADO
  *           proyecto EN_PROGRESO → EN_EJECUCION · el resto de asignados → COTIZADO
  *
- * Pendiente (sigue solo con datos de prueba): paquete personalizado (UC6.2), asignar paquete,
- * cotizaciones y aprobación (UC6.6), imágenes de paquetes y el descuento de materiales al completar. */
+ * UC6.2 y UC6.6 usan supabase/borradores/rc2_27_friends_paquetes.sql.
+ * Pendiente: imágenes de paquetes y el descuento de materiales al completar. */
 import { filtrarCatalogo, motivoNoRetirarTarea } from "./reglasHugo.js";
-import { cambiosDeTarea, validarEdicionTarea } from "./reglasJose.js";
+import { cambiosDeTarea, validarAprobacion, validarAsignacion, validarEdicionTarea, validarPaquetePersonalizado } from "./reglasJose.js";
 import {
   ESTADOS_ASIGNADOS,
   ESTADOS_PAQUETE,
@@ -65,9 +65,6 @@ export function estadoPaqueteApp(asignacion) {
 const claveUuid = (clave) =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(clave ?? "")) ? clave : null;
 
-const pendienteEnBorrador = (que) =>
-  new ReglaError(`${que} todavía funciona solo con los datos de prueba: falta su parte en la base de datos (borrador rc2_26).`, "pendiente");
-
 export function createFriendsSupabaseRepo(client) {
   let ultimaSucursal = null; // sucursal consultada en Visualizar trabajador (el detalle la reutiliza)
   let perfil = { id: "sesion", nombre: "Cargando…", rol: "sin-rol", sucursal_id: null, trabajador_id: null, sucursal: "" };
@@ -99,18 +96,35 @@ export function createFriendsSupabaseRepo(client) {
 
   const urlImagen = (img) => client.storage?.from(img.bucket).getPublicUrl(img.ruta)?.data?.publicUrl ?? "";
 
-  const filaPaquete = (p) => ({
+  /** Cotización de la base como la usan las pantallas (BORRADOR = pendiente de envío). */
+  const cotizacionApp = (c) => ({ ...c, estado: c.estado === "BORRADOR" ? "PENDIENTE_REENVIO" : c.estado === "ACEPTADA" ? "APROBADA" : c.estado });
+  const conCodigo = (c) => c && { ...c, codigo: c.numero };
+
+  /** Datos de asignación por paquete. Sin rc2_27 aplicado, las pantallas siguen funcionando sin ellos. */
+  const asignaciones = async () => {
+    try {
+      return new Map((await rpc("friends_asignaciones")).map((a) => [a.paquete_id, a]));
+    } catch (e) {
+      if (e.campo === "pendiente") return new Map();
+      throw e;
+    }
+  };
+
+  const filaPaquete = (p, extra) => ({
     ...p,
     estado: estadoPaqueteApp(p.asignacion),
     estado_texto: ESTADOS_PAQUETE[estadoPaqueteApp(p.asignacion)],
     proyecto_id: p.asignacion?.proyecto_id ?? null,
     sucursal_id: p.asignacion?.sucursal_id ?? null,
-    cliente_id: null,
-    cliente: null,
+    cliente_id: extra?.cliente_id ?? null,
+    cliente: extra?.cliente ?? null,
+    sucursal: extra?.sucursal ?? null,
+    fecha_entrega: extra?.fecha_entrega ?? null,
+    ubicacion: extra?.ubicacion ?? null,
     costo_referencial: costoReferencial(p.elementos, (el) => el.costo),
     imagenes: (p.imagenes ?? []).map((img) => ({ nombre: img.ruta, datos: urlImagen(img) })),
-    reservas: [],
-    cotizaciones: [],
+    reservas: extra?.reservas ?? [],
+    cotizaciones: (extra?.cotizaciones ?? []).map(cotizacionApp),
   });
 
   /** Fila de trabajador con su disponibilidad para la fecha (misma regla que los datos de prueba). */
@@ -359,11 +373,12 @@ export function createFriendsSupabaseRepo(client) {
 
     /* ---------------- UC6.4 Modificar Paquete (Mayerli) ---------------- */
     async listarPaquetes() {
-      return (await rpc("friends_paquetes")).map(filaPaquete);
+      const [lista, extras] = await Promise.all([rpc("friends_paquetes"), asignaciones()]);
+      return lista.map((p) => filaPaquete(p, extras.get(p.id)));
     },
     async detallePaquete(id) {
-      const p = await rpc("friends_detalle_paquete", { p_paquete: Number(id) });
-      return { ...filaPaquete(p), auditoria: p.auditoria ?? [] };
+      const [p, extras] = await Promise.all([rpc("friends_detalle_paquete", { p_paquete: Number(id) }), asignaciones()]);
+      return { ...filaPaquete(p, extras.get(p.id)), auditoria: p.auditoria ?? [] };
     },
     async catalogoElementos() {
       return elementosCatalogo();
@@ -445,16 +460,83 @@ export function createFriendsSupabaseRepo(client) {
       return { ...p, imagenes: p.imagenes.map((img) => ({ nombre: img.ruta, datos: urlImagen(img) })) };
     },
 
-    /* ---------------- UC6.2 y UC6.6 (José): pendientes en la base ---------------- */
-    async sucursalesParaPaquetes() { throw pendienteEnBorrador("El paquete personalizado"); },
-    async buscarClientes() { throw pendienteEnBorrador("La búsqueda de clientes para paquetes"); },
-    async previsualizarPersonalizado() { throw pendienteEnBorrador("El paquete personalizado"); },
-    async crearPaquetePersonalizado() { throw pendienteEnBorrador("El paquete personalizado"); },
-    async reenviarCotizacion() { throw pendienteEnBorrador("La cotización"); },
-    async datosAsignacion() { throw pendienteEnBorrador("Asignar un paquete"); },
-    async previsualizarAsignacion() { throw pendienteEnBorrador("Asignar un paquete"); },
-    async asignarPaquete() { throw pendienteEnBorrador("Asignar un paquete"); },
-    async cotizacionVigente() { throw pendienteEnBorrador("La cotización"); },
-    async registrarAprobacion() { throw pendienteEnBorrador("La aprobación del cliente"); },
+    /* ---------------- UC6.2 Crear Paquete Personalizado (José) · rc2_27 ---------------- */
+    async sucursalesParaPaquetes() {
+      const { sucursales } = await rpc("friends_datos_paquetes");
+      const propia = sucursales.find((s) => s.id === perfil.sucursal_id);
+      return { sucursales, sucursal_id: (propia ?? sucursales[0])?.id };
+    },
+    async buscarClientes(texto = "") {
+      const { clientes } = await rpc("friends_datos_paquetes");
+      const q = normalizar(texto).toLocaleLowerCase("es");
+      return clientes.filter((c) => !q || c.nombre.toLocaleLowerCase("es").includes(q));
+    },
+    async previsualizarPersonalizado({ elementos = [], sucursal_id } = {}) {
+      const lista = elementosParaBase(elementos).filter((el) => Number.isFinite(el.cantidad));
+      return {
+        costo: costoReferencial(lista, costoCon(await elementosCatalogo())),
+        reservas: sucursal_id ? await rpc("friends_disponibilidad", { p_sucursal: Number(sucursal_id), p_elementos: lista }) : [],
+      };
+    },
+    async crearPaquetePersonalizado(datos, { clave = null, confirmaPrecioBajo = false } = {}) {
+      primerError(validarPaquetePersonalizado(datos, hoy()));
+      const { costo, reservas } = await this.previsualizarPersonalizado(datos);
+      const precio = redondear(aNumero(datos.precio));
+      if (precio < costo && !confirmaPrecioBajo)
+        throw new ReglaError(`El precio (Bs ${precio.toFixed(2)}) es menor que el costo referencial (Bs ${costo.toFixed(2)}). Modifica el precio o confirma que deseas mantenerlo.`, "precio_bajo", { precio, costo });
+      const r = await rpc("friends_crear_personalizado", {
+        p_nombre: normalizar(datos.nombre), p_tipo_evento: normalizar(datos.tipo_evento), p_estilo: normalizar(datos.estilo),
+        p_descripcion: normalizar(datos.descripcion), p_cliente: Number(datos.cliente_id), p_sucursal: Number(datos.sucursal_id),
+        p_ubicacion: normalizar(datos.ubicacion), p_fecha: datos.fecha_entrega, p_precio: precio,
+        p_elementos: elementosParaBase(datos.elementos), p_clave: claveUuid(clave),
+      });
+      const paquete = await this.detallePaquete(r.paquete_id);
+      return {
+        paquete, costo, reservas, repetido: !!r.repetido,
+        cotizacion: conCodigo(paquete.cotizaciones.at(-1)), notificacion: r.notificado ? "ENVIADA" : "PENDIENTE",
+      };
+    },
+    async reenviarCotizacion(paqueteId) {
+      return rpc("friends_reenviar_cotizacion", { p_paquete: Number(paqueteId) });
+    },
+
+    /* ---------------- UC6.6 Asignar Paquete a Cliente / Proyecto (José) · rc2_27 ---------------- */
+    async datosAsignacion(paqueteId) {
+      const [paquete, datos] = await Promise.all([this.detallePaquete(paqueteId), rpc("friends_datos_paquetes")]);
+      return { paquete, ...datos };
+    },
+    async previsualizarAsignacion(paqueteId, { sucursal_id } = {}) {
+      const paquete = await this.detallePaquete(paqueteId);
+      const reutiliza = paquete.estado !== "DISPONIBLE";
+      return {
+        reutiliza,
+        reservas: !reutiliza && sucursal_id
+          ? await rpc("friends_disponibilidad", { p_sucursal: Number(sucursal_id), p_elementos: elementosParaBase(paquete.elementos) })
+          : [],
+      };
+    },
+    async asignarPaquete(paqueteId, datos, { clave = null } = {}) {
+      primerError(validarAsignacion(datos, hoy()));
+      const { reservas } = await this.previsualizarAsignacion(paqueteId, datos);
+      const r = await rpc("friends_asignar_paquete", {
+        p_paquete: Number(paqueteId), p_cliente: Number(datos.cliente_id), p_proyecto: datos.proyecto_id ? Number(datos.proyecto_id) : null,
+        p_sucursal: Number(datos.sucursal_id), p_ubicacion: normalizar(datos.ubicacion), p_fecha: datos.fecha_entrega, p_clave: claveUuid(clave),
+      });
+      const paquete = await this.detallePaquete(r.paquete_id);
+      if (r.reutilizado) return { paquete, reutilizado: true, actualizado: !!r.actualizado };
+      return { paquete, reservas, reutilizado: false, cotizacion: conCodigo(paquete.cotizaciones.at(-1)), notificacion: r.notificado ? "ENVIADA" : "PENDIENTE" };
+    },
+    async cotizacionVigente(paqueteId) {
+      const ultima = (await this.detallePaquete(paqueteId)).cotizaciones.at(-1);
+      return ultima ? { ...conCodigo(ultima), vigente: ["ENVIADA", "PENDIENTE_REENVIO"].includes(ultima.estado) } : null;
+    },
+    async registrarAprobacion(paqueteId, datos, { version } = {}) {
+      primerError(validarAprobacion(datos));
+      const r = await rpc("friends_aprobar_cotizacion", {
+        p_paquete: Number(paqueteId), p_version: version == null ? null : Number(version),
+        p_cotizacion: datos.cotizacion_id ?? null, p_evidencia: normalizar(datos.evidencia),
+      });
+      return { paquete: await this.detallePaquete(paqueteId), cotizacion: { id: r.cotizacion_id, codigo: r.codigo } };
+    },
   };
 }

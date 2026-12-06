@@ -90,6 +90,7 @@ Para José y Hugo: `ConsultarTareas` recibe `acciones={(t) => …}` para agregar
 | UC6.6 Asignar Paquete a Cliente/Proyecto (HU-6.6a, 6.6b) | `PaquetesJose.jsx` → `AsignarPaquete`, `AprobarCotizacion`; `operacionesJose.js` → `previsualizarAsignacion()`, `asignarPaquete()`, `registrarAprobacion()` |
 | Reglas puras (transiciones de estado, validación de edición, paquete personalizado, asignación, aprobación) | `reglasJose.js` |
 | Pruebas (43) | `tests/friends-jose.test.js` |
+| Base real (UC6.2 y UC6.6) | `supabase/borradores/rc2_27_friends_paquetes.sql` (pendiente de que Franz lo aplique) → `supabaseFriends.js` |
 
 Se engancha en `repoFriends.js` con una sola línea (`...operacionesJose(contextoJose)`), y en `Tareas.jsx` / `Paquetes.jsx` con los botones y el modal de cada pantalla.
 
