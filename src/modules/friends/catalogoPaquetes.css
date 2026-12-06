@@ -1,0 +1,81 @@
+.friends-catalogo-filtros,
+.friends-catalogo-grid,
+.friends-catalogo-fotos {
+  display: grid;
+  gap: 1rem;
+}
+
+.friends-catalogo-filtros {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  align-items: end;
+  margin-block: 1rem 1.5rem;
+}
+
+.friends-catalogo-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+}
+
+.friends-catalogo-card.module-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+
+.friends-catalogo-card img,
+.friends-catalogo-fotos img,
+.friends-foto-vacia {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+
+.friends-foto-vacia {
+  display: grid;
+  place-items: center;
+  background: #132b23;
+}
+
+.friends-catalogo-card-contenido {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: .55rem;
+  padding: 1rem;
+}
+
+.friends-catalogo-card-contenido > :is(h3, p) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.friends-catalogo-precio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-top: auto;
+  padding-top: .5rem;
+}
+
+.friends-catalogo-fotos {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+}
+
+@media (max-width: 560px) {
+  .friends-catalogo-filtros {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .friends-catalogo-filtros > :first-child,
+  .friends-catalogo-filtros > :last-child {
+    grid-column: 1 / -1;
+  }
+
+  .friends-catalogo-filtros :is(input, select) {
+    min-width: 0;
+    width: 100%;
+  }
+}
