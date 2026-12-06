@@ -210,3 +210,8 @@ export const notifications = {
   name: "Notificaciones",
   fields: ["ID", "Usuario", "Cliente", "Tipo", "Mensaje", "Fecha", "Leída"],
 };
+
+/* Grupos que el Supervisor de Sucursal puede abrir además del administrador.
+ * "tareas" incluye Tareas (UC4.1–4.5, actor principal: Supervisor) y Paquetes de decoración;
+ * en vivero-db no hay un rol de Diseñador, por eso también lo abre el Supervisor. */
+export const gruposSupervisor = ["compras", "ventas", "entregas", "tareas"];
