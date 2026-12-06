@@ -212,6 +212,10 @@ export const notifications = {
 };
 
 /* Grupos que el Supervisor de Sucursal puede abrir además del administrador.
- * "tareas" incluye Tareas (UC4.1–4.5, actor principal: Supervisor) y Paquetes de decoración;
- * en vivero-db no hay un rol de Diseñador, por eso también lo abre el Supervisor. */
+ * "tareas" incluye Tareas (UC4.1–4.5, actor principal: Supervisor) y Paquetes de decoración. */
 export const gruposSupervisor = ["compras", "ventas", "entregas", "tareas"];
+
+/* Roles del personal de campo y el único grupo que pueden abrir: el Diseñador (Encargado de
+ * Paquetes, UC6) y el Jardinero (sus tareas asignadas, UC4.2 y UC4.3). */
+export const rolesTrabajador = ["disenador", "jardinero"];
+export const gruposTrabajador = ["tareas"];

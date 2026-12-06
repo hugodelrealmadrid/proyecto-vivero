@@ -11,7 +11,7 @@ import AuthPage from "./pages/AuthPage.jsx";
 import ConductorPage from "./pages/ConductorPage.jsx";
 import PedidosDinamita from "./pages/PedidosDinamita.jsx";
 import { CatalogoDinamita, ComprasCliente } from "./pages/DinamitaGestion.jsx";
-import { gruposSupervisor, modules, notifications } from "./modules.js";
+import { gruposSupervisor, gruposTrabajador, modules, notifications } from "./modules.js";
 import RequireRole from "./auth/RequireRole.jsx";
 import { useAuth } from "./auth/AuthContext.jsx";
 export default function App() {
@@ -90,7 +90,11 @@ export default function App() {
       </section>
     );
   if (route === "admin" || validGroup || route === "logos")
-    content = <RequireRole role="admin" permitirSupervisor={gruposSupervisor.includes(groupKey)}>{content}</RequireRole>;
+    content = (
+      <RequireRole role="admin" permitirSupervisor={gruposSupervisor.includes(groupKey)} permitirTrabajador={gruposTrabajador.includes(groupKey)}>
+        {content}
+      </RequireRole>
+    );
   else if (groupKey === "usuarios")
     content = <RequireRole role="user">{content}</RequireRole>;
   else if (route === "notificaciones")

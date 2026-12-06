@@ -14,6 +14,8 @@ function usuarioVivero(perfil) {
     role: perfil.roles.includes("administrador") ? "admin"
       : perfil.roles.includes("supervisor") ? "supervisor"
       : perfil.roles.includes("conductor") ? "conductor"
+      : perfil.roles.includes("disenador") ? "disenador"
+      : perfil.roles.includes("jardinero") ? "jardinero"
       : perfil.roles.includes("cliente") ? "user" : "sin-rol",
   };
 }
@@ -22,6 +24,9 @@ export function rutaCuenta(user) {
   if (user.role === "admin") return "admin";
   if (user.role === "conductor") return "conductor";
   if (user.role === "supervisor") return "compras";
+  // Diseñador (Encargado de Paquetes) y Jardinero trabajan en el módulo de Tareas y decoración.
+  if (user.role === "disenador") return "tareas/paquete";
+  if (user.role === "jardinero") return "tareas/tarea";
   return user.role === "user" ? "usuarios" : "inicio";
 }
 export function AuthProvider({ children }) {
