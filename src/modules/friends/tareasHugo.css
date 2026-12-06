@@ -1,0 +1,18 @@
+.friends-retiro table {
+  min-width: 0;
+}
+
+.friends-retiro th {
+  white-space: normal;
+}
+
+.friends-retiro textarea {
+  min-height: 4.5rem;
+  padding: .7rem;
+  border: 1px solid var(--line);
+  border-radius: .6rem;
+  background: #10231d;
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
