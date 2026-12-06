@@ -34,7 +34,7 @@ export default function App() {
   const validGroup =
     group && (!entityKey || entity) && route.split("/").length <= 2;
   useEffect(() => {
-    document.title = `${route === "inicio" ? "Principal" : route === "admin" ? "Administración" : route === "iniciar-sesion" ? "Iniciar sesión" : route === "registro" ? "Crear cuenta" : groupKey === "usuarios" ? "Usuarios" : entity?.name || group?.name || (route === "notificaciones" ? "Notificaciones" : route === "logos" ? "Identidad visual" : "Página no encontrada")} · El Jardín del Mapache`;
+    document.title = `${route === "inicio" ? "Principal" : route === "admin" ? "Administración" : route === "iniciar-sesion" ? "Iniciar sesión" : route === "registro" ? "Crear cuenta" : groupKey === "usuarios" ? "Usuarios" : entity?.name || group?.name || (route === "notificaciones" ? "Notificaciones" : route === "conductor" ? "Mis entregas" : route === "logos" ? "Identidad visual" : "Página no encontrada")} · El Jardín del Mapache`;
   }, [route, entity, group, groupKey]);
   let content;
   if (route === "inicio") content = <HomePage />;
