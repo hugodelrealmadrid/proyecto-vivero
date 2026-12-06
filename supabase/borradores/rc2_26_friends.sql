@@ -622,7 +622,7 @@ begin
          precio = round(p_precio, 2) where id = p_paquete;
   perform private.friends_guardar_elementos(p_paquete, p_elementos);
   insert into public.registro_modificacion (paquete_id, actor_id, fecha, motivo, cambios)
-  values (p_paquete, auth.uid(), now(), nullif(btrim(p_motivo), ''),
+  values (p_paquete, auth.uid(), now(), coalesce(nullif(btrim(p_motivo), ''), 'Actualización del catálogo'),
           jsonb_build_object('antes', v_antes - 'version' - 'imagenes', 'despues', private.friends_fila_paquete(p_paquete) - 'version' - 'imagenes'));
   return private.friends_fila_paquete(p_paquete);
 end $$;

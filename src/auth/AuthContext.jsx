@@ -33,8 +33,10 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null),
     [loading, setLoading] = useState(true),
     [error, setError] = useState("");
-  async function refresh() {
-    setLoading(true);
+  // En segundo plano (al volver a la pestaña) no se muestra "Comprobando sesión…": eso desmontaba
+  // la página y se perdía lo escrito en un formulario, por ejemplo al ir a elegir una imagen.
+  async function refresh(enSegundoPlano = false) {
+    if (!enSegundoPlano) setLoading(true);
     setError("");
     try {
       setUser(usaSupabase
@@ -50,7 +52,7 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     refresh();
     const sync = () => {
-      if (document.visibilityState === "visible") refresh();
+      if (document.visibilityState === "visible") refresh(true);
     };
     document.addEventListener("visibilitychange", sync);
     return () => document.removeEventListener("visibilitychange", sync);

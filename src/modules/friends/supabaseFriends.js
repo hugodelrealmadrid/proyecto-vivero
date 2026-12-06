@@ -44,6 +44,8 @@ import {
 
 const TAREA_A_APP = { EN_PROGRESO: "EN_TRABAJO", COMPLETADA: "COMPLETADO", CANCELADA: "CANCELADA" };
 const ACCION_A_BASE = { INICIAR: "INICIAR", COMPLETAR: "COMPLETAR", REABRIR: "REABRIR" };
+// Motivo que se guarda cuando se actualiza un paquete del catálogo sin motivo escrito (la columna es obligatoria).
+const MOTIVO_CAMBIO_CATALOGO = "Actualización del catálogo";
 
 /** Estado de la tarea como lo entiende la aplicación. */
 export function estadoTareaApp(estadoBase, trabajadorId) {
@@ -387,7 +389,8 @@ export function createFriendsSupabaseRepo(client) {
       const r = await rpc("friends_modificar_paquete", {
         p_paquete: Number(id), p_version: version == null ? null : Number(version), p_nombre: normalizar(datos.nombre),
         p_especificaciones: normalizar(datos.especificaciones), p_precio: redondear(aNumero(datos.precio)), p_elementos: elementos,
-        p_motivo: normalizar(datos.motivo) || null,
+        // registro_modificacion.motivo es obligatorio en la base; los paquetes del catálogo no piden motivo.
+        p_motivo: normalizar(datos.motivo) || MOTIVO_CAMBIO_CATALOGO,
       });
       return { paquete: filaPaquete(r), costo_anterior: fila.costo_referencial, costo_nuevo: costoNuevo, cotizacion: null, notificacion: null, reservas: [] };
     },

@@ -17,7 +17,7 @@ export default function RequireRole({ role, permitirSupervisor, permitirTrabajad
       <section className="section-panel">
         <h1>No se pudo comprobar la sesión.</h1>
         <p className="notice">{error}</p>
-        <button className="button" onClick={refresh}>
+        <button className="button" onClick={() => refresh()}>
           Reintentar
         </button>
       </section>
