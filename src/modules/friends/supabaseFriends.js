@@ -164,7 +164,15 @@ export function createFriendsSupabaseRepo(client) {
     /* ---------------- Perfil: sale de la sesión, no hay «Probar como» ---------------- */
     async cargarPerfil() {
       const yo = await rpc("friends_yo");
-      perfil = { ...yo, sucursal: yo.sucursal_id == null ? "Todas" : `Sucursal ${yo.sucursal_id}` };
+      let sucursalId = yo.sucursal_id;
+      let sucursal = "Todas";
+      // El Administrador no tiene sucursal propia: las pantallas abren la primera que gestiona.
+      if (["administrador", "supervisor"].includes(yo.rol)) {
+        const c = await rpc("friends_catalogo_tarea", { p_sucursal: sucursalId });
+        sucursalId = c.sucursal_id;
+        sucursal = c.sucursales.find((s) => s.id === c.sucursal_id)?.nombre ?? sucursal;
+      }
+      perfil = { ...yo, sucursal_id: sucursalId, sucursal };
       return perfil;
     },
     perfilActual: () => ({ ...perfil }),

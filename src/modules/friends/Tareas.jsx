@@ -541,6 +541,16 @@ export function ConsultarTareas({ version = 0, acciones }) {
 
 /* ============================ Pantalla ============================ */
 
+/** Sucursales que el usuario gestiona (de los datos de prueba o de vivero-db, según el repositorio). */
+function SelectorSucursal({ valor, onCambiar }) {
+  const sucursales = useCarga(() => repo.catalogoTarea(valor), []).datos?.sucursales ?? [];
+  return (
+    <select value={valor} onChange={(e) => onCambiar(Number(e.target.value))}>
+      {sucursales.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
+    </select>
+  );
+}
+
 function PantallaTareas({ perfil }) {
   const puedeRegistrar = perfil.rol === "supervisor" || perfil.rol === "administrador";
   const [version, setVersion] = useState(0); // al registrar una tarea se vuelve a consultar la lista (UC4.2)
@@ -582,10 +592,8 @@ function PantallaTareas({ perfil }) {
         <Modal title="Trabajadores de la sucursal" onClose={() => setModal(null)}>
           {perfil.rol === "administrador" && (
             <Campo etiqueta="Sucursal">
-              <select value={sucursalTrabajadores} onChange={(e) => setSucursalTrabajadores(Number(e.target.value))}>
-                <option value={1}>Sucursal Central</option>
-                <option value={2}>Sucursal Quillacollo</option>
-              </select>
+              <SelectorSucursal valor={sucursalTrabajadores} onCambiar={setSucursalTrabajadores} />
+
             </Campo>
           )}
           <VisualizarTrabajadores key={sucursalTrabajadores} sucursalId={sucursalTrabajadores} fechaProgramada={dia(0)} />
