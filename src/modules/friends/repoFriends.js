@@ -7,11 +7,17 @@
  *   UC4.1 Registrar Tarea      → registrarTarea(), catalogoTarea()
  *   UC4.5 Visualizar Trabajador → listarTrabajadores(), detalleTrabajador(), verificarTrabajador()
  *   UC6.4 Modificar Paquete     → previsualizarCambios(), modificarPaquete()
+ *
+ * Parte de Maya Juana Mercado Ontiveros:
+ *   UC4.2 Consultar Estado de Tarea → consultarTareas(), opcionesConsulta(), detalleTarea()
+ *   UC6.1 Crear Paquete             → costoNuevoPaquete(), crearPaquete()
+ *   UC6.5 Eliminar Paquete          → verificarEliminacion(), eliminarPaquete()
  * El resto de integrantes puede agregar aquí sus operaciones sobre los mismos datos. */
 import { semillaFriends } from "./datosPrueba.js";
 import {
   ESTADOS_ACTIVOS,
   ESTADOS_ASIGNADOS,
+  ESTADOS_TAREA,
   LIMITE_AUMENTO,
   ReglaError,
   TAREAS_POR_DIA,
@@ -23,11 +29,15 @@ import {
   elegirAutomatico,
   especialidadCompatible,
   fecha,
+  filtrarTareas,
   hoy,
+  motivoNoEliminar,
   normalizar,
+  paqueteDuplicado,
   precioSugerido,
   redondear,
   validarCambiosPaquete,
+  validarNuevoPaquete,
   validarTarea,
   variacionCosto,
 } from "./reglas.js";
@@ -202,6 +212,28 @@ export function createFriendsRepo(storage = globalThis.localStorage, opciones = 
     reservas: d.reservas.filter((r) => r.paquete_id === p.id).map((r) => ({ ...r, material: material(d, r.material_id)?.nombre })),
     cotizaciones: d.cotizaciones.filter((c) => c.paquete_id === p.id).map((c) => ({ ...c, codigo: codigoCotizacion(p.id, c.version) })),
   });
+
+  /* ---------------- Apoyo de la parte de Maya (UC4.2) ---------------- */
+  /** RNF de UC4.2: el Supervisor ve las tareas de su sucursal y el Trabajador solo las suyas. */
+  const puedeVerTarea = (p, t) =>
+    esAdmin(p) || (p.rol === "supervisor" && t.sucursal_id === p.sucursal_id) || (p.trabajador_id != null && t.trabajador_id === p.trabajador_id);
+  const filaTarea = (d, t) => ({
+    ...copia(t), codigo: codigoTarea(t.id), sucursal: sucursal(d, t.sucursal_id)?.nombre,
+    trabajador: trabajador(d, t.trabajador_id)?.nombre ?? null, paquete: paquete(d, t.paquete_id)?.nombre ?? null,
+    materiales: t.materiales.map((m) => ({ ...m, material: material(d, m.material_id)?.nombre, unidad: material(d, m.material_id)?.unidad })),
+  });
+
+  /** UC6.5 paso 6 y extensiones 3.a / 6.a. */
+  const revisarEliminacion = (d, id) => {
+    exigir(puedeGestionarPaquetes(perfil(d)), "Solo el Diseñador (Encargado de Paquetes) o el Administrador pueden eliminar paquetes.");
+    const p = paquete(d, id);
+    if (!p) throw new ReglaError("El paquete no se encuentra disponible (pudo ser eliminado por otro usuario).", "no_existe");
+    const motivo = motivoNoEliminar(p, {
+      tareas: d.tareas.filter((t) => t.paquete_id === p.id).length,
+      reservas: d.reservas.filter((r) => r.paquete_id === p.id && r.estado !== "LIBERADA").length,
+    });
+    return { paquete: p, motivo };
+  };
 
   return {
     modo: "prueba",
@@ -543,6 +575,142 @@ export function createFriendsRepo(storage = globalThis.localStorage, opciones = 
           cotizacion: cotizacion ? { ...cotizacion, codigo: codigoCotizacion(actual.id, cotizacion.version) } : null,
           notificacion: aviso?.estado ?? null, reservas: plan,
         };
+      });
+    },
+
+    /* ======================= Parte de Maya Juana Mercado Ontiveros ======================= */
+
+    /* ---------------- UC4.2 Consultar Estado de Tarea ---------------- */
+    /**
+     * Paso 2: tareas a las que el perfil tiene acceso, filtradas por estado, fecha o trabajador.
+     * Solo lee: consultar no cambia nada (extensión *.a).
+     */
+    async consultarTareas(filtros = {}) {
+      const d = db();
+      const p = perfil(d);
+      const visibles = d.tareas.filter((t) => puedeVerTarea(p, t));
+      return filtrarTareas(visibles, filtros)
+        .map((t) => filaTarea(d, t))
+        .sort((a, b) => a.fecha_programada.localeCompare(b.fecha_programada) || b.id - a.id);
+    },
+
+    /** Opciones de los filtros: estados y los trabajadores que aparecen en las tareas visibles. */
+    async opcionesConsulta() {
+      const d = db();
+      const p = perfil(d);
+      const visibles = d.tareas.filter((t) => puedeVerTarea(p, t));
+      const ids = [...new Set(visibles.map((t) => t.trabajador_id).filter((id) => id != null))];
+      return {
+        estados: Object.keys(ESTADOS_TAREA),
+        // El Trabajador solo ve sus propias tareas: no necesita filtrar por trabajador.
+        trabajadores: p.rol === "jardinero" || p.rol === "disenador"
+          ? []
+          : ids.map((id) => ({ id, nombre: trabajador(d, id)?.nombre ?? `Trabajador ${id}` })).sort((a, b) => a.nombre.localeCompare(b.nombre, "es")),
+        hay_sin_trabajador: visibles.some((t) => t.trabajador_id == null),
+      };
+    },
+
+    /**
+     * Pasos 4 y 5: datos de la tarea, estado actual e historial de cambios de estado
+     * (fecha, hora y usuario). Extensión 3.a: la tarea ya no existe.
+     */
+    async detalleTarea(id) {
+      const d = db();
+      const p = perfil(d);
+      const t = d.tareas.find((x) => x.id === Number(id));
+      if (!t) throw new ReglaError("La tarea seleccionada ya no está disponible (pudo ser eliminada por otro usuario) y no puede ser consultada.", "no_existe");
+      exigir(puedeVerTarea(p, t), "No tienes acceso a esta tarea: el Trabajador solo consulta sus tareas y el Supervisor las de su sucursal.");
+      const historial = d.historial_tareas
+        .filter((h) => h.tarea_id === t.id)
+        .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id - b.id)
+        .map((h) => ({ ...copia(h), sintetico: false }));
+      // Las tareas de los datos de prueba no traen historial: se muestra su estado de partida.
+      if (!historial.length)
+        historial.push({ id: `inicial-${t.id}`, tarea_id: t.id, estado_anterior: null, estado_nuevo: t.estado, usuario: t.creada_por, fecha: t.creada_en, motivo: "Estado cargado en los datos de prueba", sintetico: true });
+      return { ...filaTarea(d, t), estado_actual: t.estado, historial };
+    },
+
+    /* ---------------- UC6.1 Crear Paquete ---------------- */
+    /** Paso 7: costo referencial de los elementos elegidos (sin guardar nada). */
+    async costoNuevoPaquete(elementos = []) {
+      const d = db();
+      return costoReferencial(elementos.filter((el) => el.ref_id && Number.isFinite(aNumero(el.cantidad))), costoDeElemento(d));
+    },
+
+    /**
+     * Pasos 9 a 11 en una sola operación atómica: valida, revisa duplicados y registra el paquete
+     * como «Disponible». No reserva inventario (eso ocurre al asignarlo, UC6.6).
+     * control.confirmaPrecioBajo: el Diseñador decidió mantener un precio menor al costo (9.c).
+     * control.clave: identificador del formulario; un reintento con la misma clave no duplica el paquete.
+     */
+    async crearPaquete(datos, { confirmaPrecioBajo = false, clave = null } = {}) {
+      const d = db();
+      const yo = perfil(d);
+      exigir(puedeGestionarPaquetes(yo), "Solo el Diseñador (Encargado de Paquetes) o el Administrador pueden crear paquetes.");
+
+      const repetido = clave && d.paquetes.find((p) => p.clave === clave);
+      if (repetido) return { paquete: filaPaquete(d, repetido), repetido: true };
+
+      // Extensiones 9.a y 9.b: datos obligatorios y precio válido.
+      const errores = validarNuevoPaquete(datos);
+      const primero = Object.keys(errores)[0];
+      if (primero) throw new ReglaError(errores[primero], primero, errores);
+
+      const elementos = datos.elementos.map((el) => ({ tipo: el.tipo, ref_id: Number(el.ref_id), cantidad: aNumero(el.cantidad) }));
+      if (elementos.some((el) => costoDeElemento(d)(el) == null)) throw new ReglaError("Algún elemento ya no existe en el inventario.", "elementos");
+      const nuevo = { nombre: normalizar(datos.nombre), tipo_evento: normalizar(datos.tipo_evento), estilo: normalizar(datos.estilo), elementos };
+
+      // Extensión 9.d: ya existe un paquete con las mismas características.
+      const igual = paqueteDuplicado(nuevo, d.paquetes);
+      if (igual)
+        throw new ReglaError(`Ya existe un paquete con características similares: «${igual.nombre}». Cambia el nombre o los elementos, o cancela la creación.`, "duplicado", { id: igual.id, nombre: igual.nombre });
+
+      // Paso 7 y extensión 9.c: precio menor que el costo referencial (D-08: por ahora solo se advierte).
+      const costo = costoReferencial(elementos, costoDeElemento(d));
+      const precio = redondear(aNumero(datos.precio));
+      if (precio < costo && !confirmaPrecioBajo)
+        throw new ReglaError(`El precio (Bs ${precio.toFixed(2)}) es menor que el costo referencial del paquete (Bs ${costo.toFixed(2)}). Modifica el precio o confirma que deseas mantenerlo.`, "precio_bajo", { precio, costo });
+
+      return transaccion((dd) => {
+        const fechaHora = ahora();
+        const paq = {
+          id: Math.max(0, ...dd.paquetes.map((p) => p.id)) + 1,
+          ...nuevo, estado: "DISPONIBLE",
+          especificaciones: normalizar(datos.descripcion),
+          imagenes: (datos.imagenes ?? []).map(({ nombre, datos: url }) => ({ nombre: normalizar(nombre) || "imagen", datos: url })),
+          precio, cliente_id: null, sucursal_id: null, fecha_entrega: null, version: 1,
+          creado_por: perfil(dd).nombre, creado_en: fechaHora, actualizado_en: fechaHora, clave,
+        };
+        dd.paquetes.push(paq);
+        auditar(dd, "INSERT", "paquete", paq.id, { despues: { nombre: paq.nombre, tipo_evento: paq.tipo_evento, estilo: paq.estilo, elementos, precio, costo }, precio_menor_al_costo: precio < costo });
+        return { paquete: filaPaquete(dd, paq), costo, precio_menor_al_costo: precio < costo };
+      });
+    },
+
+    /* ---------------- UC6.5 Eliminar Paquete ---------------- */
+    /** Paso 6 y extensiones 3.a / 6.a: ¿se puede eliminar? Solo lee. */
+    async verificarEliminacion(id) {
+      const { paquete: p, motivo } = revisarEliminacion(db(), id);
+      return { id: p.id, nombre: p.nombre, version: p.version, puede: !motivo, motivo };
+    },
+
+    /**
+     * Pasos 8 y 9 (atómico): quita el paquete del catálogo y registra en la bitácora el usuario,
+     * la fecha y la hora. D-06 (pendiente): por ahora es eliminación definitiva; la bitácora
+     * conserva una copia de los datos del paquete eliminado.
+     * control.version: versión leída al confirmar; si otro usuario lo cambió, no se elimina.
+     */
+    async eliminarPaquete(id, { version } = {}) {
+      const { paquete: p, motivo } = revisarEliminacion(db(), id);
+      if (motivo) throw new ReglaError(motivo, "asociado"); // 6.a: el paquete permanece registrado
+      if (version != null && Number(version) !== p.version)
+        throw new ReglaError("Otro usuario modificó este paquete. Vuelve a abrirlo antes de eliminarlo.", "version");
+      return transaccion((dd) => {
+        const indice = dd.paquetes.findIndex((x) => x.id === Number(id));
+        const [eliminado] = dd.paquetes.splice(indice, 1);
+        const { imagenes, ...datosPaquete } = eliminado;
+        auditar(dd, "DELETE", "paquete", eliminado.id, { antes: { ...datosPaquete, imagenes: (imagenes ?? []).length } });
+        return { id: eliminado.id, nombre: eliminado.nombre };
       });
     },
 

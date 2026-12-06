@@ -3,8 +3,11 @@
  *   UC4.1 Registrar Tarea (HU-4.1a validaciones, HU-4.1b asignación manual/automática,
  *         HU-4.1c reservas y notificación)
  *   UC4.5 Visualizar Trabajador (HU-4.5), que se abre desde el formulario de UC4.1.
- * El listado de abajo solo confirma lo registrado; el detalle e historial es UC4.2 (Maya). */
-import { useState } from "react";
+ * Parte de Maya Juana Mercado Ontiveros:
+ *   UC4.2 Consultar Estado de Tarea (HU-4.2a lista y filtros por rol, HU-4.2b detalle e historial)
+ *   → ConsultarTareas y DetalleTarea. ConsultarTareas acepta acciones(t) para que UC4.3 y UC4.4
+ *   agreguen sus botones en cada fila. */
+import { useCallback, useEffect, useState } from "react";
 import Modal from "../../components/Modal.jsx";
 import { Campo, Mensajes, Tabla, useCarga } from "../mapache/Marco.jsx";
 import { MarcoFriends } from "./MarcoFriends.jsx";
@@ -369,11 +372,175 @@ function RegistrarTarea({ perfil, onHecho, onCerrar }) {
   );
 }
 
+/* ===================== UC4.2 Consultar Estado de Tarea (Maya) ===================== */
+
+const SIN_FILTROS = { estado: "", fecha_programada: "", trabajador_id: "" };
+const fechaHora = (iso) => (iso ? new Date(iso).toLocaleString("es-BO", { dateStyle: "short", timeStyle: "short" }) : "—");
+
+/**
+ * Pasos 4 y 5: datos de la tarea, estado actual e historial de cambios de estado.
+ * Extensión 3.a: la tarea ya no existe → avisa y vuelve a la lista.
+ * Extensión 4.a: error al consultar → avisa y permite reintentar.
+ */
+function DetalleTarea({ id, onCerrar, onYaNoExiste }) {
+  const [t, setT] = useState(null);
+  const [error, setError] = useState("");
+  const [noExiste, setNoExiste] = useState("");
+  const recargar = useCallback(() => {
+    setError("");
+    return repo.detalleTarea(id).then(setT).catch((e) => {
+      if (e.campo === "no_existe") setNoExiste(e.message); // 3.a
+      else setError(e.message); // 4.a
+    });
+  }, [id]);
+  useEffect(() => { recargar(); }, [recargar]);
+
+  if (noExiste)
+    return (
+      <Modal title="Consultar estado de tarea" onClose={onYaNoExiste}>
+        <p className="form-message error" role="alert">{noExiste}</p>
+        <div className="action-row">
+          <button type="button" className="button primary" onClick={onYaNoExiste}>Volver a la lista de tareas</button>
+        </div>
+      </Modal>
+    );
+
+  return (
+    <Modal title={t ? `Tarea ${t.codigo}` : "Consultar estado de tarea"} onClose={onCerrar}>
+      {error && (
+        <div className="notice-box" role="alert">
+          <p>No fue posible obtener la información de la tarea. {error}</p>
+          <button type="button" className="button" onClick={recargar}>Volver a intentar</button>
+        </div>
+      )}
+      {!t && !error && <p role="status">Consultando la tarea…</p>}
+      {t && (
+        <>
+          <p className="friends-estado-actual">Estado actual: <EstadoTarea valor={t.estado_actual} /></p>
+          <dl className="friends-resumen">
+            <div><dt>Tipo de trabajo</dt><dd>{t.tipo_trabajo}</dd></div>
+            <div><dt>Descripción</dt><dd>{t.descripcion}</dd></div>
+            <div><dt>Ubicación</dt><dd>{t.ubicacion}</dd></div>
+            <div><dt>Fecha programada</dt><dd>{fecha(t.fecha_programada)}</dd></div>
+            <div><dt>Prioridad</dt><dd>{PRIORIDAD[t.prioridad] ?? t.prioridad}</dd></div>
+            <div><dt>Trabajador asignado</dt><dd>{t.trabajador ?? "Sin trabajador (pendiente de asignación)"}</dd></div>
+            <div><dt>Sucursal</dt><dd>{t.sucursal}</dd></div>
+            {t.paquete && <div><dt>Paquete</dt><dd>{t.paquete}</dd></div>}
+            <div>
+              <dt>Materiales</dt>
+              <dd>{t.materiales.length ? t.materiales.map((m) => `${m.material}: ${m.cantidad} ${m.unidad ?? ""}`.trim()).join(" · ") : "Ninguno"}</dd>
+            </div>
+          </dl>
+          <h3>Historial de cambios de estado</h3>
+          <Tabla
+            filas={t.historial}
+            vacio="Sin cambios de estado registrados."
+            columnas={[
+              { titulo: "Fecha y hora", valor: (h) => fechaHora(h.fecha) },
+              { titulo: "Usuario", valor: (h) => h.usuario ?? "—" },
+              {
+                titulo: "Cambio",
+                valor: (h) => (h.estado_anterior
+                  ? <>{ESTADOS_TAREA[h.estado_anterior] ?? h.estado_anterior} → <EstadoTarea valor={h.estado_nuevo} /></>
+                  : <EstadoTarea valor={h.estado_nuevo} />),
+              },
+              { titulo: "Motivo", valor: (h) => h.motivo ?? "—" },
+            ]}
+          />
+          {t.historial.some((h) => h.sintetico) && (
+            <p className="field-hint">Esta tarea viene de los datos de prueba: se muestra el estado con el que se cargó.</p>
+          )}
+        </>
+      )}
+      <div className="action-row">
+        {t && <button type="button" className="button" onClick={recargar}>Actualizar estado</button>}
+        <button type="button" className="button primary" onClick={onCerrar}>Volver a la lista</button>
+      </div>
+    </Modal>
+  );
+}
+
+/**
+ * Paso 2: lista de tareas a las que el perfil tiene acceso, con filtros por estado, fecha y
+ * trabajador (el Trabajador solo ve las suyas). Paso 3: "Ver estado" abre el detalle.
+ * acciones(t): botones extra por fila para los demás casos de uso (UC4.3, UC4.4).
+ */
+export function ConsultarTareas({ version = 0, acciones }) {
+  const [filtros, setFiltros] = useState(SIN_FILTROS);
+  const [seleccionada, setSeleccionada] = useState(null);
+  const [aviso, setAviso] = useState("");
+  const { datos: tareas, error, recargar } = useCarga(() => repo.consultarTareas(filtros), [filtros, version]);
+  const { datos: opciones } = useCarga(() => repo.opcionesConsulta(), [version]);
+  const hayFiltros = Object.values(filtros).some((v) => v !== "");
+  const cambiar = (campo, valor) => { setFiltros({ ...filtros, [campo]: valor }); setAviso(""); };
+
+  return (
+    <div className="friends-consulta">
+      <div className="action-row mapache-toolbar">
+        <select className="inline-select" aria-label="Filtrar por estado" value={filtros.estado} onChange={(e) => cambiar("estado", e.target.value)}>
+          <option value="">Todos los estados</option>
+          {Object.entries(ESTADOS_TAREA).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+        </select>
+        <input className="inline-select" type="date" aria-label="Filtrar por fecha programada" value={filtros.fecha_programada} onChange={(e) => cambiar("fecha_programada", e.target.value)} />
+        {opciones?.trabajadores.length > 0 && (
+          <select className="inline-select" aria-label="Filtrar por trabajador" value={filtros.trabajador_id} onChange={(e) => cambiar("trabajador_id", e.target.value)}>
+            <option value="">Todos los trabajadores</option>
+            {opciones.hay_sin_trabajador && <option value="SIN">Sin trabajador</option>}
+            {opciones.trabajadores.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
+          </select>
+        )}
+        {hayFiltros && <button type="button" className="button" onClick={() => setFiltros(SIN_FILTROS)}>Quitar filtros</button>}
+        <button type="button" className="button" onClick={recargar}>Actualizar</button>
+      </div>
+      <Mensajes error={aviso || error} />
+      {!tareas && !error && <p role="status">Cargando tareas…</p>}
+      {tareas && tareas.length === 0 && (
+        <div className="notice-box" role="status">
+          {hayFiltros
+            ? <p><strong>Ninguna tarea coincide con los filtros.</strong> Cambia o quita los filtros (2.a).</p>
+            : <p><strong>No existen tareas disponibles para consultar</strong> (2.a).</p>}
+        </div>
+      )}
+      {tareas && tareas.length > 0 && (
+        <Tabla
+          filas={tareas}
+          vacio=""
+          columnas={[
+            { titulo: "Código", valor: (t) => t.codigo },
+            { titulo: "Trabajo", valor: (t) => t.tipo_trabajo },
+            { titulo: "Descripción", valor: (t) => t.descripcion },
+            { titulo: "Fecha", valor: (t) => fecha(t.fecha_programada) },
+            { titulo: "Prioridad", valor: (t) => PRIORIDAD[t.prioridad] },
+            { titulo: "Estado", valor: (t) => <EstadoTarea valor={t.estado} /> },
+            { titulo: "Trabajador", valor: (t) => t.trabajador ?? "—" },
+            {
+              titulo: "Acciones",
+              valor: (t) => (
+                <div className="action-row">
+                  <button type="button" className="button" onClick={() => setSeleccionada(t.id)}>Ver estado</button>
+                  {acciones?.(t)}
+                </div>
+              ),
+            },
+          ]}
+        />
+      )}
+      {seleccionada && (
+        <DetalleTarea
+          id={seleccionada}
+          onCerrar={() => { setSeleccionada(null); recargar(); }}
+          onYaNoExiste={() => { setSeleccionada(null); setAviso("La tarea seleccionada ya no está disponible y no puede ser consultada."); recargar(); }}
+        />
+      )}
+    </div>
+  );
+}
+
 /* ============================ Pantalla ============================ */
 
 function PantallaTareas({ perfil }) {
   const puedeRegistrar = perfil.rol === "supervisor" || perfil.rol === "administrador";
-  const { datos: tareas, error, recargar } = useCarga(() => repo.listarTareas(), []);
+  const [version, setVersion] = useState(0); // al registrar una tarea se vuelve a consultar la lista (UC4.2)
   const [modal, setModal] = useState(null);
   const [mensaje, setMensaje] = useState("");
   const [sucursalTrabajadores, setSucursalTrabajadores] = useState(perfil.sucursal_id ?? 1);
@@ -387,28 +554,11 @@ function PantallaTareas({ perfil }) {
       {!puedeRegistrar && (
         <p className="notice-box">Tu rol ({perfil.rol}) solo puede ver sus tareas asignadas. Registrar tareas y ver trabajadores es del Supervisor de la sucursal.</p>
       )}
-      <Mensajes mensaje={mensaje} error={error} />
-      {!tareas && !error && <p role="status">Cargando tareas…</p>}
-      {tareas && (
-        <Tabla
-          filas={tareas}
-          vacio="No hay tareas registradas."
-          columnas={[
-            { titulo: "Código", valor: (t) => t.codigo },
-            { titulo: "Trabajo", valor: (t) => t.tipo_trabajo },
-            { titulo: "Descripción", valor: (t) => t.descripcion },
-            { titulo: "Fecha", valor: (t) => fecha(t.fecha_programada) },
-            { titulo: "Prioridad", valor: (t) => PRIORIDAD[t.prioridad] },
-            { titulo: "Estado", valor: (t) => <EstadoTarea valor={t.estado} /> },
-            { titulo: "Trabajador", valor: (t) => t.trabajador ?? "—" },
-            { titulo: "Paquete", valor: (t) => t.paquete ?? "—" },
-            { titulo: "Materiales", valor: (t) => (t.materiales.length ? t.materiales.map((m) => `${m.material} ×${m.cantidad}`).join(", ") : "—") },
-          ]}
-        />
-      )}
+      <Mensajes mensaje={mensaje} />
+      <ConsultarTareas version={version} />
       <AvisosEnviados key={mensaje} />
       {modal === "registrar" && (
-        <RegistrarTarea perfil={perfil} onCerrar={() => setModal(null)} onHecho={(texto) => { setModal(null); setMensaje(texto); recargar(); }} />
+        <RegistrarTarea perfil={perfil} onCerrar={() => setModal(null)} onHecho={(texto) => { setModal(null); setMensaje(texto); setVersion((v) => v + 1); }} />
       )}
       {modal === "trabajadores" && (
         <Modal title="Trabajadores de la sucursal" onClose={() => setModal(null)}>
@@ -455,7 +605,7 @@ export function AvisosEnviados() {
 
 export default function Tareas() {
   return (
-    <MarcoFriends titulo="Asignación de tareas" descripcion="Registrar tarea (UC4.1) y visualizar trabajadores de la sucursal (UC4.5).">
+    <MarcoFriends titulo="Asignación de tareas" descripcion="Registrar tarea (UC4.1), consultar estado de tarea (UC4.2) y visualizar trabajadores de la sucursal (UC4.5).">
       {(perfil) => <PantallaTareas perfil={perfil} />}
     </MarcoFriends>
   );

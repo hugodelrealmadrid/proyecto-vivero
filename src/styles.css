@@ -1766,6 +1766,13 @@ tr.friends-no-disponible td { opacity: 0.6; }
 .friends-alerta { font-weight: 600; }
 .friends-avisos { margin-top: 20px; }
 .friends-avisos summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
+/* Parte de Maya: UC6.1 imágenes del paquete, UC6.5 botón de eliminar, UC4.2 estado actual */
+.friends-imagenes { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
+.friends-imagenes figure { margin: 0; display: grid; gap: 4px; justify-items: center; }
+.friends-imagenes img { width: 96px; height: 96px; object-fit: cover; border-radius: 8px; border: 1px solid #d0d7d0; }
+.button.danger { background: #b42318; border-color: #b42318; color: #fff; }
+.button.danger:hover { background: #912018; border-color: #912018; }
+.friends-estado-actual { font-size: 1.05rem; margin-top: 0; }
 @media (max-width: 640px) {
   .friends-resumen div { grid-template-columns: 1fr; gap: 2px; }
   .friends-elemento { grid-template-columns: 1fr 1fr; }
