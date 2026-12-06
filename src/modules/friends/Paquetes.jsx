@@ -12,6 +12,7 @@ import Modal from "../../components/Modal.jsx";
 import { Campo, Mensajes, Tabla, useCarga } from "../mapache/Marco.jsx";
 import { MarcoFriends } from "./MarcoFriends.jsx";
 import { AvisosEnviados } from "./Tareas.jsx";
+import { BarraPaqueteJose, BotonesPaqueteJose, ModalPaqueteJose, reenviarCotizacionJose, resumenAuditoriaPaquete } from "./PaquetesJose.jsx";
 import { repoFriends as repo } from "./repoFriends.js";
 import { ESTADOS_ASIGNADOS, ESTADOS_PAQUETE, MAX_BYTES_IMAGEN, MAX_IMAGENES, bs, fecha, hoy, validarCambiosPaquete, validarNuevoPaquete } from "./reglas.js";
 
@@ -91,8 +92,9 @@ function DetallePaquete({ id, onModificar, onCerrar }) {
                 columnas={[
                   { titulo: "Fecha", valor: (a) => new Date(a.fecha).toLocaleString("es-BO") },
                   { titulo: "Usuario", valor: (a) => a.usuario },
-                  { titulo: "Cambio", valor: (a) => `Precio ${bs(a.cambios.antes.precio)} → ${bs(a.cambios.despues.precio)}; costo ${bs(a.cambios.antes.costo)} → ${bs(a.cambios.despues.costo)}` },
-                  { titulo: "Motivo", valor: (a) => (a.cambios.motivo ?? "—") + (a.cambios.durante_ejecucion ? " (durante la ejecución)" : "") },
+                  // resumenAuditoriaPaquete (PaquetesJose.jsx) entiende crear, asignar, aprobar, modificar y eliminar
+                  { titulo: "Cambio", valor: (a) => resumenAuditoriaPaquete(a) },
+                  { titulo: "Motivo", valor: (a) => (a.cambios?.motivo ?? "—") + (a.cambios?.durante_ejecucion ? " (durante la ejecución)" : "") },
                 ]}
               />
             </>
@@ -537,7 +539,11 @@ function PantallaPaquetes({ perfil }) {
   const [modal, setModal] = useState(null);
   const [mensaje, setMensaje] = useState("");
   const [avisoError, setAvisoError] = useState(""); // UC6.5 3.a: el paquete ya no existe
+  const [accionJose, setAccionJose] = useState(null); // UC6.2 personalizado · UC6.6 asignar y aprobar (PaquetesJose.jsx)
   const [filtro, setFiltro] = useState("todos");
+  const abrirJose = (accion) => { setMensaje(""); setAvisoError(""); setAccionJose(accion); };
+  const reenviar = (id) =>
+    reenviarCotizacionJose(id).then(setMensaje).then(recargar).catch((e) => { setMensaje(""); setAvisoError(e.message); });
   const visibles = (paquetes ?? []).filter((p) => filtro === "todos" || (filtro === "asignados" ? ESTADOS_ASIGNADOS.includes(p.estado) : p.estado === "DISPONIBLE"));
 
   if (error)
@@ -546,6 +552,7 @@ function PantallaPaquetes({ perfil }) {
     <>
       <div className="action-row mapache-toolbar">
         <button className="button primary" onClick={() => { setMensaje(""); setModal({ tipo: "crear" }); }}>Crear paquete</button>
+        <BarraPaqueteJose onAbrir={abrirJose} />
         <select className="inline-select" aria-label="Filtrar paquetes" value={filtro} onChange={(e) => setFiltro(e.target.value)}>
           <option value="todos">Todos los paquetes</option>
           <option value="disponibles">Disponibles (catálogo)</option>
@@ -573,6 +580,7 @@ function PantallaPaquetes({ perfil }) {
                   <button className="button" onClick={() => setModal({ tipo: "detalle", id: p.id })}>Ver detalle</button>
                   <button className="button primary" onClick={() => { setMensaje(""); setModal({ tipo: "modificar", paquete: p }); }}>Modificar</button>
                   <button className="button" onClick={() => { setMensaje(""); setModal({ tipo: "eliminar", id: p.id }); }}>Eliminar</button>
+                  <BotonesPaqueteJose paquete={p} onAbrir={abrirJose} onReenviar={reenviar} />
                 </div>
               ),
             },
@@ -600,6 +608,9 @@ function PantallaPaquetes({ perfil }) {
           onCerrar={() => setModal(null)}
           onHecho={(texto) => { setModal(null); setMensaje(texto); recargar(); }}
         />
+      )}
+      {accionJose && (
+        <ModalPaqueteJose accion={accionJose} onCerrar={() => setAccionJose(null)} onHecho={(texto) => { setAccionJose(null); setMensaje(texto); recargar(); }} />
       )}
     </>
   );
