@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Icon from "./Icon.jsx";
-import { modules } from "../modules.js";
+import { gruposSupervisor, modules } from "../modules.js";
 import { rutaCuenta, useAuth } from "../auth/AuthContext.jsx";
 const normalize = (value) =>
   value
@@ -53,7 +53,7 @@ export default function Layout({ route, onDialog, children }) {
     window.scrollTo(0, 0);
   }, [route]);
   const modulosVisibles = user?.role === "admin" ? modules
-    : user?.role === "supervisor" ? modules.filter((g) => ["compras", "ventas", "entregas"].includes(g.key)) : [];
+    : user?.role === "supervisor" ? modules.filter((g) => gruposSupervisor.includes(g.key)) : [];
   const panel = user ? rutaCuenta(user) : "inicio";
   const [grupoActual, seccionActual] = route.split("/");
   const moduloActual = modulosVisibles.find((modulo) => modulo.key === grupoActual);

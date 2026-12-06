@@ -81,7 +81,6 @@ export default function ModulePage({ group, entity }) {
             <article className="module-card" key={e.key}>
               <Icon name={group.icon} />
               <h2>{e.name}</h2>
-              <p>Sin registros</p>
               <a href={`#${group.key}/${e.key}`} className="button">
                 Abrir sección
               </a>
