@@ -148,7 +148,6 @@ export default function UserPage({ sectionKey }) {
                   <Icon name={s.icon} />
                   <h2>{s.name}</h2>
                 </div>
-                {s.key !== "paquetes" && <p className="notice">Sin registros</p>}
                 <a className="button" href={`#usuarios/${s.key}`}>
                   Abrir sección
                 </a>
