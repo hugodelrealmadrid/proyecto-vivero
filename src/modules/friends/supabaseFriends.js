@@ -137,7 +137,8 @@ export function createFriendsSupabaseRepo(client) {
   const urlImagen = (img) => client.storage?.from(img.bucket).getPublicUrl(img.ruta)?.data?.publicUrl ?? "";
 
   /** Cotización de la base como la usan las pantallas (BORRADOR = pendiente de envío). */
-  const cotizacionApp = (c) => ({ ...c, estado: c.estado === "BORRADOR" ? "PENDIENTE_REENVIO" : c.estado === "ACEPTADA" ? "APROBADA" : c.estado });
+  // La base envía el código como "numero"; la pantalla lo muestra como "codigo".
+  const cotizacionApp = (c) => ({ ...c, codigo: c.codigo ?? c.numero, estado: c.estado === "BORRADOR" ? "PENDIENTE_REENVIO" : c.estado === "ACEPTADA" ? "APROBADA" : c.estado });
   const conCodigo = (c) => c && { ...c, codigo: c.numero };
 
   /** Datos de asignación por paquete. Sin rc2_28 aplicado, las pantallas siguen funcionando sin ellos. */
@@ -163,7 +164,8 @@ export function createFriendsSupabaseRepo(client) {
     ubicacion: extra?.ubicacion ?? null,
     costo_referencial: costoReferencial(p.elementos, (el) => el.costo),
     imagenes: (p.imagenes ?? []).map((img, i) => ({ nombre: `${p.nombre} · foto ${i + 1}`, datos: urlImagen(img) })),
-    reservas: extra?.reservas ?? [],
+    // La reserva del paquete aún no se consume por tareas: lo consumido y liberado parte en 0.
+    reservas: (extra?.reservas ?? []).map((r) => ({ ...r, consumida: r.consumida ?? r.utilizada ?? 0 })),
     cotizaciones: (extra?.cotizaciones ?? []).map(cotizacionApp),
   });
 
