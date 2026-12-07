@@ -138,7 +138,7 @@ export function createFriendsSupabaseRepo(client) {
     cliente_id: null,
     cliente: null,
     costo_referencial: costoReferencial(p.elementos, (el) => el.costo),
-    imagenes: (p.imagenes ?? []).map((img) => ({ nombre: img.ruta, datos: urlImagen(img) })),
+    imagenes: (p.imagenes ?? []).map((img, i) => ({ nombre: `${p.nombre} · foto ${i + 1}`, datos: urlImagen(img) })),
     reservas: [],
     cotizaciones: [],
   });
@@ -478,14 +478,14 @@ export function createFriendsSupabaseRepo(client) {
     async consultarCatalogoPaquetes(filtros) {
       const lista = (await rpc("friends_catalogo_paquetes")).map((p) => ({
         id: p.id, nombre: p.nombre, descripcion: p.descripcion, tipo_evento: p.tipo_evento, estilo: p.estilo, precio: p.precio,
-        imagenes: p.imagenes.map((img) => ({ nombre: img.ruta, datos: urlImagen(img) })),
+        imagenes: p.imagenes.map((img, i) => ({ nombre: `${p.nombre} · foto ${i + 1}`, datos: urlImagen(img) })),
       }));
       return filtrarCatalogo(lista, filtros);
     },
     async detalleCatalogoPaquete(id) {
       const p = (await rpc("friends_catalogo_paquetes")).find((x) => x.id === Number(id));
       if (!p) throw new ReglaError("Este paquete ya no está disponible en el catálogo.", "no_disponible");
-      return { ...p, imagenes: p.imagenes.map((img) => ({ nombre: img.ruta, datos: urlImagen(img) })) };
+      return { ...p, imagenes: p.imagenes.map((img, i) => ({ nombre: `${p.nombre} · foto ${i + 1}`, datos: urlImagen(img) })) };
     },
 
     /* ---------------- UC6.2 y UC6.6 (José): pendientes en la base ---------------- */
