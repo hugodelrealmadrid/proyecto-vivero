@@ -122,13 +122,15 @@ test("UC6.2 y UC6.6: sin rc2_28 aplicado avisan, y la lista de paquetes sigue fu
 test("UC6.6: el paquete asignado muestra cliente, fecha y cotización pendiente de reenvío", async () => {
   const respuestas = {
     friends_paquetes: [{ id: 5, nombre: "Boda", precio: 100, elementos: [], asignacion: { proyecto_id: 3, cotizacion_estado: "BORRADOR" } }],
-    friends_asignaciones: [{ paquete_id: 5, cliente_id: 1, cliente: "Ana", fecha_entrega: "2030-01-01", cotizaciones: [{ id: 9, version: 1, numero: "COT-0005-v1", estado: "BORRADOR" }], reservas: [] }],
+    friends_asignaciones: [{ paquete_id: 5, cliente_id: 1, cliente: "Ana", fecha_entrega: "2030-01-01", cotizaciones: [{ id: 9, version: 1, numero: "COT-0005-v1", estado: "BORRADOR" }], reservas: [{ id: 4, material: "Sustrato", cantidad: 1, estado: "ACTIVA" }] }],
   };
   const repo = createFriendsSupabaseRepo({ rpc: async (nombre) => ({ data: respuestas[nombre], error: null }) });
   const [p] = await repo.listarPaquetes();
   assert.equal(p.estado, "COTIZADO");
   assert.equal(p.cliente, "Ana");
   assert.equal(p.cotizaciones.at(-1).estado, "PENDIENTE_REENVIO");
+  assert.equal(p.cotizaciones.at(-1).codigo, "COT-0005-v1");
+  assert.equal(p.reservas[0].consumida, 0);
 });
 
 test("notificaciones: traen el destinatario y su tipo para la tabla de avisos", async () => {
