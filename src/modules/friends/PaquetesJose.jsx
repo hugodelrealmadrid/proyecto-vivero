@@ -14,7 +14,7 @@ import { validarAprobacion, validarAsignacion, validarPaquetePersonalizado } fro
 
 const TIPOS_ELEMENTO = { PLANTA: "Planta", MATERIAL: "Material", SERVICIO: "Servicio" };
 const LISTA_DE = { PLANTA: "plantas", MATERIAL: "materiales", SERVICIO: "servicios" };
-const nuevaClave = (prefijo) => `${prefijo}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+const nuevaClave = () => crypto.randomUUID(); // la base exige un uuid como clave de reintento
 
 /** Texto de una fila de auditoría de paquete (sirve para crear, asignar, aprobar, modificar o eliminar). */
 export function resumenAuditoriaPaquete(a) {
@@ -100,7 +100,7 @@ function PaquetePersonalizado({ onHecho, onCerrar }) {
   const [previa, setPrevia] = useState(null); // costo y reservas (sin guardar)
   const [problema, setProblema] = useState(null);
   const [ocupado, setOcupado] = useState(false);
-  const [clave] = useState(() => nuevaClave("personalizado")); // un reintento no duplica el paquete ni las reservas
+  const [clave] = useState(() => nuevaClave()); // un reintento no duplica el paquete ni las reservas
   const { datos: catalogo } = useCarga(() => repo.catalogoElementos(), []);
   const { datos: clientes } = useCarga(() => repo.buscarClientes(busqueda), [busqueda]);
   const { datos: sucursales } = useCarga(() => repo.sucursalesParaPaquetes(), []);
@@ -306,7 +306,7 @@ function FormularioAsignacion({ base, onHecho, onCerrar }) {
   const [tocado, setTocado] = useState({});
   const [problema, setProblema] = useState(null);
   const [ocupado, setOcupado] = useState(false);
-  const [clave] = useState(() => nuevaClave(`asignar-${paq.id}`));
+  const [clave] = useState(() => nuevaClave());
   const { datos: previa } = useCarga(() => repo.previsualizarAsignacion(paq.id, { sucursal_id: datos.sucursal_id }), [paq.id, datos.sucursal_id]);
 
   const errores = validarAsignacion(datos, hoy());
