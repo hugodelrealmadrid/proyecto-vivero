@@ -227,3 +227,11 @@ test("UC4.4 bitácora: la cancelación muestra el motivo guardado en el historia
   assert.equal(eliminada.motivo, "");
   assert.equal(cliente.llamadas.filter((l) => l.nombre === "friends_detalle_tarea").length, 1);
 });
+
+test("UC6.2: clientes con el mismo nombre se distinguen por su número", async () => {
+  const repo = createFriendsSupabaseRepo(clienteFalso({
+    friends_datos_paquetes: { sucursales: [], proyectos: [], clientes: [{ id: 2, nombre: "Cliente" }, { id: 3, nombre: "Cliente" }, { id: 6, nombre: "Ana Pérez" }] },
+  }));
+  const lista = await repo.buscarClientes("");
+  assert.deepEqual(lista.map((c) => c.nombre), ["Cliente (n.º 2)", "Cliente (n.º 3)", "Ana Pérez"]);
+});
