@@ -430,7 +430,12 @@ function DetalleTarea({ id, onCerrar, onYaNoExiste }) {
             {t.paquete && <div><dt>Paquete</dt><dd>{t.paquete}</dd></div>}
             <div>
               <dt>Materiales</dt>
-              <dd>{t.materiales.length ? t.materiales.map((m) => `${m.material}: ${m.cantidad} ${m.unidad ?? ""}`.trim()).join(" · ") : "Ninguno"}</dd>
+              {/* Al completar se muestra también lo realmente usado (el resto se liberó al inventario). */}
+              <dd>{t.materiales.length ? t.materiales.map((m) => {
+                const linea = `${m.material}: ${m.cantidad} ${m.unidad ?? ""}`.trim();
+                const usado = m.cantidad_usada ?? 0;
+                return usado > 0 || t.estado === "COMPLETADO" ? `${linea} reservadas, ${usado} usadas` : linea;
+              }).join(" · ") : "Ninguno"}</dd>
             </div>
           </dl>
           <h3>Historial de cambios de estado</h3>

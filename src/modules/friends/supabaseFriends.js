@@ -9,7 +9,7 @@
  *   paquete sin asignación → DISPONIBLE · cotización ACEPTADA → ACEPTADO
  *           proyecto EN_PROGRESO → EN_EJECUCION · el resto de asignados → COTIZADO
  *
- * UC6.2 y UC6.6 usan supabase/borradores/rc2_27_friends_paquetes.sql.
+ * UC6.2 y UC6.6 usan supabase/borradores/rc2_28_friends_paquetes.sql.
  * Pendiente: imágenes de paquetes y el descuento de materiales al completar. */
 import { filtrarCatalogo, motivoNoRetirarTarea } from "./reglasHugo.js";
 import { cambiosDeTarea, validarAprobacion, validarAsignacion, validarEdicionTarea, validarPaquetePersonalizado } from "./reglasJose.js";
@@ -46,6 +46,25 @@ const TAREA_A_APP = { EN_PROGRESO: "EN_TRABAJO", COMPLETADA: "COMPLETADO", CANCE
 const ACCION_A_BASE = { INICIAR: "INICIAR", COMPLETAR: "COMPLETAR", REABRIR: "REABRIR" };
 // Motivo que se guarda cuando se actualiza un paquete del catálogo sin motivo escrito (la columna es obligatoria).
 const MOTIVO_CAMBIO_CATALOGO = "Actualización del catálogo";
+// Funciones que agrega el segundo borrador (consumo de materiales e imágenes de paquetes).
+const FUNCIONES_RC2_27 = new Set(["friends_completar_tarea", "friends_guardar_imagenes"]);
+// Funciones de UC6.2 y UC6.6 (José), en el borrador rc2_28.
+const FUNCIONES_RC2_28 = new Set(["friends_datos_paquetes", "friends_asignaciones", "friends_disponibilidad", "friends_crear_personalizado",
+  "friends_asignar_paquete", "friends_reenviar_cotizacion", "friends_aprobar_cotizacion"]);
+// Bucket de Storage donde se guardan las imágenes de los paquetes (una carpeta por paquete).
+const BUCKET_PAQUETES = "paquetes";
+const EXTENSION_IMAGEN = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+
+/** Convierte la imagen leída en el formulario (data URL) en un archivo para subir a Storage. */
+export function imagenParaSubir(imagen) {
+  const coincide = /^data:([^;,]+);base64,(.*)$/s.exec(imagen?.datos ?? "");
+  if (!coincide || !EXTENSION_IMAGEN[coincide[1]])
+    throw new ReglaError(`«${imagen?.nombre ?? "La imagen"}» debe ser JPG, PNG o WEBP.`, "imagenes");
+  const binario = atob(coincide[2]);
+  const bytes = new Uint8Array(binario.length);
+  for (let i = 0; i < binario.length; i += 1) bytes[i] = binario.charCodeAt(i);
+  return { tipo: coincide[1], extension: EXTENSION_IMAGEN[coincide[1]], archivo: new Blob([bytes], { type: coincide[1] }) };
+}
 
 /** Estado de la tarea como lo entiende la aplicación. */
 export function estadoTareaApp(estadoBase, trabajadorId) {
@@ -69,15 +88,36 @@ export function createFriendsSupabaseRepo(client) {
   let ultimaSucursal = null; // sucursal consultada en Visualizar trabajador (el detalle la reutiliza)
   let perfil = { id: "sesion", nombre: "Cargando…", rol: "sin-rol", sucursal_id: null, trabajador_id: null, sucursal: "" };
 
+  /** Indica en qué borrador está una función, para avisar cuál falta aplicar. */
+  const borradorDe = (nombre) => {
+    if (FUNCIONES_RC2_27.has(nombre)) return "rc2_27";
+    if (FUNCIONES_RC2_28.has(nombre)) return "rc2_28";
+    return "rc2_26";
+  };
+
   /** Llama a una función de la base y convierte su error en un mensaje para la pantalla. */
   const rpc = async (nombre, args = {}) => {
     const { data, error } = await client.rpc(nombre, args);
     if (error) {
-      if (error.code === "PGRST202") throw new ReglaError("Falta aplicar en la base el borrador de Friends (rc2_26).", "pendiente");
+      if (error.code === "PGRST202")
+        throw new ReglaError(`Falta aplicar en la base el borrador de Friends (${borradorDe(nombre)}).`, "pendiente");
       const campo = error.code === "40001" ? "version" : error.code === "42501" ? "permiso" : undefined;
       throw new ReglaError(error.message, campo);
     }
     return data;
+  };
+
+  /** Sube las imágenes a la carpeta del paquete y registra sus rutas en imagen_paquete. */
+  const subirImagenes = async (paqueteId, archivos) => {
+    if (!archivos.length) return rpc("friends_detalle_paquete", { p_paquete: Number(paqueteId) });
+    const rutas = [];
+    for (const [i, img] of archivos.entries()) {
+      const ruta = `${paqueteId}/${i + 1}-${Date.now()}.${img.extension}`;
+      const { error } = await client.storage.from(BUCKET_PAQUETES).upload(ruta, img.archivo, { contentType: img.tipo, upsert: false });
+      if (error) throw new ReglaError(`El paquete se creó, pero la imagen ${i + 1} no se pudo subir: ${error.message}`, "imagenes");
+      rutas.push(ruta);
+    }
+    return rpc("friends_guardar_imagenes", { p_paquete: Number(paqueteId), p_rutas: rutas });
   };
 
   /* ---------------------------- Filas para las pantallas ---------------------------- */
@@ -100,7 +140,7 @@ export function createFriendsSupabaseRepo(client) {
   const cotizacionApp = (c) => ({ ...c, estado: c.estado === "BORRADOR" ? "PENDIENTE_REENVIO" : c.estado === "ACEPTADA" ? "APROBADA" : c.estado });
   const conCodigo = (c) => c && { ...c, codigo: c.numero };
 
-  /** Datos de asignación por paquete. Sin rc2_27 aplicado, las pantallas siguen funcionando sin ellos. */
+  /** Datos de asignación por paquete. Sin rc2_28 aplicado, las pantallas siguen funcionando sin ellos. */
   const asignaciones = async () => {
     try {
       return new Map((await rpc("friends_asignaciones")).map((a) => [a.paquete_id, a]));
@@ -122,7 +162,7 @@ export function createFriendsSupabaseRepo(client) {
     fecha_entrega: extra?.fecha_entrega ?? null,
     ubicacion: extra?.ubicacion ?? null,
     costo_referencial: costoReferencial(p.elementos, (el) => el.costo),
-    imagenes: (p.imagenes ?? []).map((img) => ({ nombre: img.ruta, datos: urlImagen(img) })),
+    imagenes: (p.imagenes ?? []).map((img, i) => ({ nombre: `${p.nombre} · foto ${i + 1}`, datos: urlImagen(img) })),
     reservas: extra?.reservas ?? [],
     cotizaciones: (extra?.cotizaciones ?? []).map(cotizacionApp),
   });
@@ -330,6 +370,17 @@ export function createFriendsSupabaseRepo(client) {
     },
     async cambiarEstadoTarea(id, accion, datos = {}, { version } = {}) {
       if (!ACCION_A_BASE[accion]) throw new ReglaError("Acción de estado desconocida.", "accion");
+      if (accion === "COMPLETAR") {
+        // Completar guarda el consumo real de cada material, cierra las reservas y marca la tarea
+        // como completada en una sola transacción de la base (acuerdo con Mapache).
+        const usados = (datos.materiales_usados ?? []).map((u) => ({ material_id: Number(u.material_id), cantidad: aNumero(u.cantidad) }));
+        const invalido = usados.find((u) => !Number.isFinite(u.cantidad) || u.cantidad < 0);
+        if (invalido) throw new ReglaError("La cantidad usada de cada material debe ser un número igual o mayor que 0.", "materiales_usados");
+        const r = await rpc("friends_completar_tarea", {
+          p_tarea: Number(id), p_version: version == null ? null : Number(version), p_materiales: usados.map((u) => ({ ...u, cantidad: redondear(u.cantidad) })),
+        });
+        return { tarea: filaTarea(r) };
+      }
       const r = await rpc("friends_cambiar_estado_tarea", {
         p_tarea: Number(id), p_version: version == null ? null : Number(version), p_accion: ACCION_A_BASE[accion], p_motivo: normalizar(datos.motivo) || null,
       });
@@ -353,9 +404,24 @@ export function createFriendsSupabaseRepo(client) {
       return { id: Number(id), codigo: codigoTarea(id), notificaciones: [] };
     },
     async bitacoraRetiroTareas() {
-      return (await rpc("friends_bitacora_retiros")).map((b) => ({
-        id: b.id, codigo: codigoTarea(b.tarea_id), descripcion: b.descripcion,
-        accion: b.accion === "DELETE" ? "ELIMINAR" : "CANCELAR", motivo: "", usuario: b.usuario, fecha: b.fecha,
+      const filas = await rpc("friends_bitacora_retiros");
+      // La bitácora de la base no trae el motivo: para cada cancelación se toma del historial de la
+      // tarea (último cambio a CANCELADA). Una tarea eliminada ya no tiene historial ni motivo.
+      const motivoCancelacion = async (tareaId) => {
+        try {
+          const d = await rpc("friends_detalle_tarea", { p_tarea: Number(tareaId) });
+          const cancelaciones = (d.historial ?? []).filter((h) => h.estado_nuevo === "CANCELADA");
+          return cancelaciones.length ? cancelaciones[cancelaciones.length - 1].motivo ?? "" : "";
+        } catch {
+          return "";
+        }
+      };
+      return Promise.all(filas.map(async (b) => {
+        const accion = b.accion === "DELETE" ? "ELIMINAR" : "CANCELAR";
+        return {
+          id: b.id, codigo: codigoTarea(b.tarea_id), descripcion: b.descripcion, accion,
+          motivo: b.motivo ?? (accion === "CANCELAR" ? await motivoCancelacion(b.tarea_id) : ""), usuario: b.usuario, fecha: b.fecha,
+        };
       }));
     },
 
@@ -430,12 +496,14 @@ export function createFriendsSupabaseRepo(client) {
       const precio = redondear(aNumero(datos.precio));
       if (precio < costo && !confirmaPrecioBajo)
         throw new ReglaError(`El precio (Bs ${precio.toFixed(2)}) es menor que el costo referencial del paquete (Bs ${costo.toFixed(2)}). Modifica el precio o confirma que deseas mantenerlo.`, "precio_bajo", { precio, costo });
-      // Las imágenes todavía no se suben: falta el bucket de Storage para paquetes.
+      // Las imágenes se convierten antes de crear el paquete: si alguna no sirve, no se crea nada.
+      const archivos = (datos.imagenes ?? []).map(imagenParaSubir);
       const r = await rpc("friends_crear_paquete", {
         p_nombre: nuevo.nombre, p_tipo_evento: nuevo.tipo_evento, p_estilo: nuevo.estilo, p_descripcion: normalizar(datos.descripcion),
         p_precio: precio, p_elementos: elementos, p_clave: claveUuid(clave),
       });
-      return { paquete: filaPaquete(r), costo, precio_menor_al_costo: precio < costo, repetido: !!r.repetido };
+      const conImagenes = r.repetido ? r : await subirImagenes(r.id, archivos);
+      return { paquete: filaPaquete(conImagenes), costo, precio_menor_al_costo: precio < costo, repetido: !!r.repetido };
     },
     async verificarEliminacion(id) {
       const fila = filaPaquete(await rpc("friends_detalle_paquete", { p_paquete: Number(id) }));
@@ -450,17 +518,17 @@ export function createFriendsSupabaseRepo(client) {
     async consultarCatalogoPaquetes(filtros) {
       const lista = (await rpc("friends_catalogo_paquetes")).map((p) => ({
         id: p.id, nombre: p.nombre, descripcion: p.descripcion, tipo_evento: p.tipo_evento, estilo: p.estilo, precio: p.precio,
-        imagenes: p.imagenes.map((img) => ({ nombre: img.ruta, datos: urlImagen(img) })),
+        imagenes: p.imagenes.map((img, i) => ({ nombre: `${p.nombre} · foto ${i + 1}`, datos: urlImagen(img) })),
       }));
       return filtrarCatalogo(lista, filtros);
     },
     async detalleCatalogoPaquete(id) {
       const p = (await rpc("friends_catalogo_paquetes")).find((x) => x.id === Number(id));
       if (!p) throw new ReglaError("Este paquete ya no está disponible en el catálogo.", "no_disponible");
-      return { ...p, imagenes: p.imagenes.map((img) => ({ nombre: img.ruta, datos: urlImagen(img) })) };
+      return { ...p, imagenes: p.imagenes.map((img, i) => ({ nombre: `${p.nombre} · foto ${i + 1}`, datos: urlImagen(img) })) };
     },
 
-    /* ---------------- UC6.2 Crear Paquete Personalizado (José) · rc2_27 ---------------- */
+    /* ---------------- UC6.2 Crear Paquete Personalizado (José) · rc2_28 ---------------- */
     async sucursalesParaPaquetes() {
       const { sucursales } = await rpc("friends_datos_paquetes");
       const propia = sucursales.find((s) => s.id === perfil.sucursal_id);
@@ -500,7 +568,7 @@ export function createFriendsSupabaseRepo(client) {
       return rpc("friends_reenviar_cotizacion", { p_paquete: Number(paqueteId) });
     },
 
-    /* ---------------- UC6.6 Asignar Paquete a Cliente / Proyecto (José) · rc2_27 ---------------- */
+    /* ---------------- UC6.6 Asignar Paquete a Cliente / Proyecto (José) · rc2_28 ---------------- */
     async datosAsignacion(paqueteId) {
       const [paquete, datos] = await Promise.all([this.detallePaquete(paqueteId), rpc("friends_datos_paquetes")]);
       return { paquete, ...datos };

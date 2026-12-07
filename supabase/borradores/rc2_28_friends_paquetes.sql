@@ -1,7 +1,7 @@
 -- =====================================================================================
---  BORRADOR rc2_27 · Grupo Friends · UC6.2 y UC6.6 (parte de José)
+--  BORRADOR rc2_28 · Grupo Friends · UC6.2 y UC6.6 (parte de José)
 -- =====================================================================================
---  Para que Franz lo revise y lo aplique (después de rc2_26_friends). No está en
+--  Para que Franz lo revise y lo aplique (después de rc2_26_friends y rc2_27_friends_consumo_e_imagenes). No está en
 --  supabase/migrations a propósito: no debe aplicarse solo.
 --
 --  Columnas, restricciones y triggers leídos de vivero-db (solo lectura, 06/12/2026).
