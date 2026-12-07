@@ -24,7 +24,32 @@ export const ROL_NOMBRE = {
   cliente: "Cliente",
 };
 
-export function MarcoFriends({ titulo, descripcion, children }) {
+/* Con la base de datos real el perfil es el de la sesión: no hay «Probar como» ni datos que reiniciar. */
+function MarcoFriendsSupabase({ titulo, descripcion, children }) {
+  const { user } = useAuth();
+  const { datos: perfil, error } = useCarga(() => (user ? repoFriends.cargarPerfil() : null), [user?.email]);
+  return (
+    <section className="section-panel">
+      <div className="panel-heading">
+        <div>
+          <h2>{titulo}</h2>
+          <p>{descripcion}</p>
+        </div>
+      </div>
+      {!user && <a href="#iniciar-sesion">Iniciar sesión</a>}
+      {error && <p className="notice-box" role="alert">{error}</p>}
+      {user && !perfil && !error && <p role="status">Cargando…</p>}
+      {user && perfil && <div key={perfil.id}>{children(perfil)}</div>}
+    </section>
+  );
+}
+
+export function MarcoFriends(props) {
+  if (repoFriends.modo === "supabase") return <MarcoFriendsSupabase {...props} />;
+  return <MarcoFriendsPrueba {...props} />;
+}
+
+function MarcoFriendsPrueba({ titulo, descripcion, children }) {
   const { user } = useAuth();
   const [perfil, setPerfil] = useState(() => repoFriends.perfilActual());
   const perfiles = useCarga(() => repoFriends.listarPerfiles(), []).datos ?? [];

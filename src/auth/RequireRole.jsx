@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { rutaCuenta, useAuth } from "./AuthContext.jsx";
-export default function RequireRole({ role, permitirSupervisor, children }) {
+import { rolesTrabajador } from "../modules.js";
+export default function RequireRole({ role, permitirSupervisor, permitirTrabajador, children }) {
   const { user, loading, error, refresh } = useAuth();
   useEffect(() => {
     if (!loading && !user && !error) window.location.replace("#iniciar-sesion");
@@ -16,7 +17,7 @@ export default function RequireRole({ role, permitirSupervisor, children }) {
       <section className="section-panel">
         <h1>No se pudo comprobar la sesión.</h1>
         <p className="notice">{error}</p>
-        <button className="button" onClick={refresh}>
+        <button className="button" onClick={() => refresh()}>
           Reintentar
         </button>
       </section>
@@ -27,7 +28,10 @@ export default function RequireRole({ role, permitirSupervisor, children }) {
         Abriendo inicio de sesión…
       </p>
     );
-  if (user.role !== role && !(permitirSupervisor && user.role === "supervisor"))
+  const permitido = user.role === role
+    || (permitirSupervisor && user.role === "supervisor")
+    || (permitirTrabajador && rolesTrabajador.includes(user.role));
+  if (!permitido)
     return (
       <section className="section-panel">
         <h1>Acceso restringido</h1>

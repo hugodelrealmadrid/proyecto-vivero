@@ -16,6 +16,8 @@
 import { PERFIL_CLIENTE_PRUEBA, completarDatosDePrueba, semillaFriends } from "./datosPrueba.js";
 import { operacionesHugo } from "./operacionesHugo.js";
 import { operacionesJose } from "./operacionesJose.js";
+import { createFriendsSupabaseRepo } from "./supabaseFriends.js";
+import { clienteSupabase } from "../mapache/repo.js";
 import { ESTADOS_CANCELABLES, motivoNoRetirarTarea, pendienteDelPaquete, reservasPropiasTarea } from "./reglasHugo.js";
 import {
   ESTADOS_ACTIVOS,
@@ -777,8 +779,10 @@ export function createFriendsRepo(storage = globalThis.localStorage, opciones = 
   };
 }
 
-/** Instancia que usa la aplicación (datos de prueba en el navegador). */
-export const repoFriends = createFriendsRepo();
+/* Instancia que usa la aplicación. Por defecto, datos de prueba en el navegador. Con
+ * VITE_FRIENDS_SUPABASE=1 en .env usa vivero-db (borrador rc2_26: solo después de que se aplique). */
+const friendsEnSupabase = import.meta.env?.VITE_FRIENDS_SUPABASE === "1" && clienteSupabase != null;
+export const repoFriends = friendsEnSupabase ? createFriendsSupabaseRepo(clienteSupabase) : createFriendsRepo();
 export const catalogoFriends = {
   consultarCatalogoPaquetes: repoFriends.consultarCatalogoPaquetes,
   detalleCatalogoPaquete: repoFriends.detalleCatalogoPaquete,

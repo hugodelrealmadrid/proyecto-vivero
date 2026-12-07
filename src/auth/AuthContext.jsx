@@ -14,6 +14,8 @@ function usuarioVivero(perfil) {
     role: perfil.roles.includes("administrador") ? "admin"
       : perfil.roles.includes("supervisor") ? "supervisor"
       : perfil.roles.includes("conductor") ? "conductor"
+      : perfil.roles.includes("disenador") ? "disenador"
+      : perfil.roles.includes("jardinero") ? "jardinero"
       : perfil.roles.includes("cliente") ? "user" : "sin-rol",
   };
 }
@@ -22,14 +24,19 @@ export function rutaCuenta(user) {
   if (user.role === "admin") return "admin";
   if (user.role === "conductor") return "conductor";
   if (user.role === "supervisor") return "compras";
+  // Diseñador (Encargado de Paquetes) y Jardinero trabajan en el módulo de Tareas y decoración.
+  if (user.role === "disenador") return "tareas/paquete";
+  if (user.role === "jardinero") return "tareas/tarea";
   return user.role === "user" ? "usuarios" : "inicio";
 }
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null),
     [loading, setLoading] = useState(true),
     [error, setError] = useState("");
-  async function refresh() {
-    setLoading(true);
+  // En segundo plano (al volver a la pestaña) no se muestra "Comprobando sesión…": eso desmontaba
+  // la página y se perdía lo escrito en un formulario, por ejemplo al ir a elegir una imagen.
+  async function refresh(enSegundoPlano = false) {
+    if (!enSegundoPlano) setLoading(true);
     setError("");
     try {
       setUser(usaSupabase
@@ -45,7 +52,7 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     refresh();
     const sync = () => {
-      if (document.visibilityState === "visible") refresh();
+      if (document.visibilityState === "visible") refresh(true);
     };
     document.addEventListener("visibilitychange", sync);
     return () => document.removeEventListener("visibilitychange", sync);
