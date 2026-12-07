@@ -380,9 +380,24 @@ export function createFriendsSupabaseRepo(client) {
       return { id: Number(id), codigo: codigoTarea(id), notificaciones: [] };
     },
     async bitacoraRetiroTareas() {
-      return (await rpc("friends_bitacora_retiros")).map((b) => ({
-        id: b.id, codigo: codigoTarea(b.tarea_id), descripcion: b.descripcion,
-        accion: b.accion === "DELETE" ? "ELIMINAR" : "CANCELAR", motivo: "", usuario: b.usuario, fecha: b.fecha,
+      const filas = await rpc("friends_bitacora_retiros");
+      // La bitácora de la base no trae el motivo: para cada cancelación se toma del historial de la
+      // tarea (último cambio a CANCELADA). Una tarea eliminada ya no tiene historial ni motivo.
+      const motivoCancelacion = async (tareaId) => {
+        try {
+          const d = await rpc("friends_detalle_tarea", { p_tarea: Number(tareaId) });
+          const cancelaciones = (d.historial ?? []).filter((h) => h.estado_nuevo === "CANCELADA");
+          return cancelaciones.length ? cancelaciones[cancelaciones.length - 1].motivo ?? "" : "";
+        } catch {
+          return "";
+        }
+      };
+      return Promise.all(filas.map(async (b) => {
+        const accion = b.accion === "DELETE" ? "ELIMINAR" : "CANCELAR";
+        return {
+          id: b.id, codigo: codigoTarea(b.tarea_id), descripcion: b.descripcion, accion,
+          motivo: b.motivo ?? (accion === "CANCELAR" ? await motivoCancelacion(b.tarea_id) : ""), usuario: b.usuario, fecha: b.fecha,
+        };
       }));
     },
 

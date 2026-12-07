@@ -189,3 +189,23 @@ test("UC6.1 crear paquete: sube las imágenes a la carpeta del paquete y registr
   assert.deepEqual(guardar.args, { p_paquete: 41, p_rutas: [subidas[0].ruta] });
   assert.equal(r.paquete.imagenes.length, 1);
 });
+
+test("UC4.4 bitácora: la cancelación muestra el motivo guardado en el historial de la tarea", async () => {
+  const cliente = clienteFalso({
+    friends_bitacora_retiros: [
+      { id: 1, tarea_id: "5", accion: "UPDATE", descripcion: "Regar", usuario: "Admin", fecha: "2026-12-06" },
+      { id: 2, tarea_id: "9", accion: "DELETE", descripcion: "Podar", usuario: "Admin", fecha: "2026-12-06" },
+    ],
+    friends_detalle_tarea: () => filaBase({ historial: [
+      { estado_nuevo: "PENDIENTE", motivo: "Registro de la tarea" },
+      { estado_nuevo: "CANCELADA", motivo: "Lluvia toda la semana" },
+    ] }),
+  });
+  const repo = createFriendsSupabaseRepo(cliente);
+  const [cancelada, eliminada] = await repo.bitacoraRetiroTareas();
+  assert.equal(cancelada.accion, "CANCELAR");
+  assert.equal(cancelada.motivo, "Lluvia toda la semana");
+  assert.equal(eliminada.accion, "ELIMINAR");
+  assert.equal(eliminada.motivo, "");
+  assert.equal(cliente.llamadas.filter((l) => l.nombre === "friends_detalle_tarea").length, 1);
+});
