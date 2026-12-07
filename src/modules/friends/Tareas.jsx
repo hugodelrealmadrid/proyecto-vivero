@@ -250,6 +250,11 @@ function RegistrarTarea({ perfil, onHecho, onCerrar }) {
     );
 
   /* --- Paso 6: resumen y confirmación --- */
+  // En modo MANUAL se muestra el nombre del trabajador elegido; los otros dos modos tienen su texto.
+  const TEXTO_ASIGNACION = {
+    AUTOMATICA: "Asignación automática (especialidad, disponibilidad y menor carga)",
+    SIN_TRABAJADOR: "Sin trabajador: queda Pendiente de asignación",
+  };
   if (vista === "confirmar")
     return (
       <Modal title="Confirmar registro de tarea" onClose={onCerrar}>
@@ -260,7 +265,7 @@ function RegistrarTarea({ perfil, onHecho, onCerrar }) {
           <div><dt>Fecha programada</dt><dd>{fecha(datos.fecha_programada)}</dd></div>
           <div><dt>Prioridad</dt><dd>{PRIORIDAD[datos.prioridad]}</dd></div>
           <div><dt>Paquete</dt><dd>{paquete ? `${paquete.nombre} (${paquete.cliente})` : "Sin paquete"}</dd></div>
-          <div><dt>Trabajador</dt><dd>{datos.modo_asignacion === "MANUAL" ? datos.trabajador.nombre : "Asignación automática (especialidad, disponibilidad y menor carga)"}</dd></div>
+          <div><dt>Trabajador</dt><dd>{TEXTO_ASIGNACION[datos.modo_asignacion] ?? datos.trabajador?.nombre}</dd></div>
           <div><dt>Materiales</dt><dd>{datos.materiales.length ? datos.materiales.map((l) => `${material(l.material_id)?.nombre}: ${l.cantidad} ${material(l.material_id)?.unidad}`).join(" · ") : "Ninguno"}</dd></div>
         </dl>
         <p className="field-hint">Al confirmar se guardan juntas la tarea, la asignación y la reserva de materiales (todo o nada), y se notifica al trabajador.</p>

@@ -88,6 +88,15 @@ export function createFriendsSupabaseRepo(client) {
   let ultimaSucursal = null; // sucursal consultada en Visualizar trabajador (el detalle la reutiliza)
   let perfil = { id: "sesion", nombre: "Cargando…", rol: "sin-rol", sucursal_id: null, trabajador_id: null, sucursal: "" };
 
+  /** Datos para paquetes; si dos clientes se llaman igual, se agrega su número para poder distinguirlos. */
+  const datosPaquetes = async () => {
+    const datos = await rpc("friends_datos_paquetes");
+    const repetidos = new Map();
+    for (const c of datos.clientes ?? []) repetidos.set(c.nombre, (repetidos.get(c.nombre) ?? 0) + 1);
+    const clientes = (datos.clientes ?? []).map((c) => (repetidos.get(c.nombre) > 1 ? { ...c, nombre: `${c.nombre} (n.º ${c.id})` } : c));
+    return { ...datos, clientes };
+  };
+
   /** Indica en qué borrador está una función, para avisar cuál falta aplicar. */
   const borradorDe = (nombre) => {
     if (FUNCIONES_RC2_27.has(nombre)) return "rc2_27";
@@ -532,12 +541,12 @@ export function createFriendsSupabaseRepo(client) {
 
     /* ---------------- UC6.2 Crear Paquete Personalizado (José) · rc2_28 ---------------- */
     async sucursalesParaPaquetes() {
-      const { sucursales } = await rpc("friends_datos_paquetes");
+      const { sucursales } = await datosPaquetes();
       const propia = sucursales.find((s) => s.id === perfil.sucursal_id);
       return { sucursales, sucursal_id: (propia ?? sucursales[0])?.id };
     },
     async buscarClientes(texto = "") {
-      const { clientes } = await rpc("friends_datos_paquetes");
+      const { clientes } = await datosPaquetes();
       const q = normalizar(texto).toLocaleLowerCase("es");
       return clientes.filter((c) => !q || c.nombre.toLocaleLowerCase("es").includes(q));
     },
@@ -572,7 +581,7 @@ export function createFriendsSupabaseRepo(client) {
 
     /* ---------------- UC6.6 Asignar Paquete a Cliente / Proyecto (José) · rc2_28 ---------------- */
     async datosAsignacion(paqueteId) {
-      const [paquete, datos] = await Promise.all([this.detallePaquete(paqueteId), rpc("friends_datos_paquetes")]);
+      const [paquete, datos] = await Promise.all([this.detallePaquete(paqueteId), datosPaquetes()]);
       return { paquete, ...datos };
     },
     async previsualizarAsignacion(paqueteId, { sucursal_id } = {}) {
