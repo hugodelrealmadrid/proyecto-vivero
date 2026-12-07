@@ -2,7 +2,7 @@
  * No usan la base real: un cliente falso registra qué función se llamó y con qué datos. */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createFriendsSupabaseRepo, estadoPaqueteApp, estadoTareaApp } from "../src/modules/friends/supabaseFriends.js";
+import { createFriendsSupabaseRepo, estadoPaqueteApp, estadoTareaApp, imagenParaSubir } from "../src/modules/friends/supabaseFriends.js";
 
 /** Cliente falso: responde según el nombre de la función y guarda cada llamada. */
 function clienteFalso(respuestas = {}) {
@@ -126,4 +126,66 @@ test("notificaciones: traen el destinatario y su tipo para la tabla de avisos", 
   assert.equal(aviso.destinatario, "Jardinero Demo Friends");
   assert.equal(aviso.destinatario_tipo, "JARDINERO");
   assert.equal(aviso.estado, "ENVIADA");
+});
+
+test("UC4.3 completar: envía lo realmente usado a friends_completar_tarea (una sola transacción)", async () => {
+  const cliente = clienteFalso({ friends_completar_tarea: filaBase({ estado: "COMPLETADA", trabajador_id: 3, trabajador: "Jardinero" }) });
+  const repo = createFriendsSupabaseRepo(cliente);
+  const r = await repo.cambiarEstadoTarea(7, "COMPLETAR", { materiales_usados: [{ material_id: "12", cantidad: "3" }] }, { version: 2 });
+  assert.equal(r.tarea.estado, "COMPLETADO");
+  assert.equal(cliente.llamadas.length, 1);
+  assert.deepEqual(cliente.llamadas[0], {
+    nombre: "friends_completar_tarea",
+    args: { p_tarea: 7, p_version: 2, p_materiales: [{ material_id: 12, cantidad: 3 }] },
+  });
+});
+
+test("UC4.3 completar: una cantidad negativa no llega a la base", async () => {
+  const cliente = clienteFalso();
+  const repo = createFriendsSupabaseRepo(cliente);
+  await assert.rejects(() => repo.cambiarEstadoTarea(7, "COMPLETAR", { materiales_usados: [{ material_id: 12, cantidad: "-1" }] }, { version: 2 }), /igual o mayor que 0/);
+  assert.equal(cliente.llamadas.length, 0);
+});
+
+test("sin el segundo borrador se avisa que falta rc2_27", async () => {
+  const error = Object.assign(new Error("Could not find the function"), { code: "PGRST202" });
+  const repo = createFriendsSupabaseRepo(clienteFalso({ friends_completar_tarea: error }));
+  await assert.rejects(() => repo.cambiarEstadoTarea(7, "COMPLETAR", {}, { version: 2 }), /borrador de Friends \(rc2_27\)/);
+});
+
+test("imágenes: solo JPG, PNG o WEBP se convierten para subir", () => {
+  const png = imagenParaSubir({ nombre: "a.png", datos: "data:image/png;base64,iVBORw0KGgo=" });
+  assert.equal(png.extension, "png");
+  assert.equal(png.archivo.type, "image/png");
+  assert.ok(png.archivo.size > 0);
+  assert.throws(() => imagenParaSubir({ nombre: "a.gif", datos: "data:image/gif;base64,R0lGOD==" }), /JPG, PNG o WEBP/);
+});
+
+test("UC6.1 crear paquete: sube las imágenes a la carpeta del paquete y registra sus rutas", async () => {
+  const subidas = [];
+  const fila = { id: 41, nombre: "Boda verde", tipo_evento: "Boda", estilo: "Rústico", precio: 50, elementos: [], imagenes: [] };
+  const cliente = clienteFalso({
+    friends_elementos: { plantas: [{ id: 10, nombre: "Lavanda", costo: 10 }], materiales: [], servicios: [] },
+    friends_paquetes: [],
+    friends_crear_paquete: fila,
+    friends_guardar_imagenes: (args) => ({ ...fila, imagenes: args.p_rutas.map((ruta) => ({ bucket: "paquetes", ruta })) }),
+  });
+  cliente.storage = {
+    from: (bucket) => ({
+      async upload(ruta, archivo, opciones) { subidas.push({ bucket, ruta, tipo: opciones.contentType }); return { data: { path: ruta }, error: null }; },
+      getPublicUrl: (ruta) => ({ data: { publicUrl: `https://ejemplo/${bucket}/${ruta}` } }),
+    }),
+  };
+  const repo = createFriendsSupabaseRepo(cliente);
+  const r = await repo.crearPaquete({
+    nombre: "Boda verde", tipo_evento: "Boda", estilo: "Rústico", descripcion: "Prueba", precio: "50",
+    elementos: [{ tipo: "PLANTA", ref_id: "10", cantidad: "2" }],
+    imagenes: [{ nombre: "foto.png", datos: "data:image/png;base64,iVBORw0KGgo=" }],
+  });
+  assert.equal(subidas.length, 1);
+  assert.equal(subidas[0].bucket, "paquetes");
+  assert.match(subidas[0].ruta, /^41\/1-\d+\.png$/);
+  const guardar = cliente.llamadas.find((l) => l.nombre === "friends_guardar_imagenes");
+  assert.deepEqual(guardar.args, { p_paquete: 41, p_rutas: [subidas[0].ruta] });
+  assert.equal(r.paquete.imagenes.length, 1);
 });
