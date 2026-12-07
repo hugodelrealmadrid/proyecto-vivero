@@ -8,8 +8,10 @@
 --         y se registra una SALIDA en movimiento_stock por lo usado, con reserva_id y el
 --         mismo lote (existencia). El sobrante vuelve al disponible al cerrarse la reserva.
 --       - No se usó nada: utilizada = 0 y la reserva pasa a LIBERADA, sin salida.
---     Todo ocurre en una sola transacción junto con el cambio de estado a COMPLETADA:
---     un error deshace todo y un reintento falla por versión o por estado (no duplica la salida).
+--     Primero se registran las salidas y se cierran las reservas; al final se llama al cambio de
+--     estado a COMPLETADA (que ya no encuentra reservas activas, así que no descuenta dos veces).
+--     Todo es una sola transacción: un error deshace todo y un reintento falla por versión o por
+--     estado (no duplica la salida).
 --     El saldo se calcula con movimiento_stock: no se edita existencia.
 --
 --  2. Bucket de Storage "paquetes" para las imágenes (hasta 3 por paquete, 400 KB cada una)
@@ -32,15 +34,20 @@ declare
   v_nombre text;
   v_reservado numeric;
   v_reserva record;
+  v_estado text;
 begin
   if p_materiales is null then p_materiales := '[]'::jsonb; end if;
   if jsonb_typeof(p_materiales) <> 'array' then
     raise exception 'Los materiales usados deben enviarse como lista.' using errcode = '22023';
   end if;
 
-  -- Cambio de estado EN_PROGRESO -> COMPLETADA con las mismas reglas de siempre: versión,
-  -- permisos (trabajador asignado o Supervisor), historial y aviso. Si algo falla, nada se guarda.
-  perform public.friends_cambiar_estado_tarea(p_tarea, p_version, 'COMPLETAR', null);
+  -- Se bloquea la tarea para que dos cierres a la vez no registren el consumo dos veces.
+  -- Versión y permisos los revisa friends_cambiar_estado_tarea al final; si fallan, todo se deshace.
+  select t.estado::text into v_estado from public.tarea t where t.id = p_tarea for update;
+  if not found then raise exception 'La tarea no existe.' using errcode = '22023'; end if;
+  if v_estado <> 'EN_PROGRESO' then
+    raise exception 'Solo se puede completar una tarea que está En Trabajo.' using errcode = '22023';
+  end if;
 
   -- Validar la lista: cada material debe pertenecer a la tarea, sin repetir y con cantidad >= 0.
   for v_item in select * from jsonb_array_elements(p_materiales) loop
@@ -101,6 +108,11 @@ begin
       end if;
     end loop;
   end loop;
+
+  -- Recién ahora el cambio de estado EN_PROGRESO -> COMPLETADA, con las reglas de siempre (versión,
+  -- permisos, historial y aviso). Va al final porque esa función también cierra las reservas que
+  -- sigan ACTIVAS: como ya quedaron cerradas arriba, el consumo se registra una sola vez.
+  perform public.friends_cambiar_estado_tarea(p_tarea, p_version, 'COMPLETAR', null);
 
   return private.friends_fila_tarea(p_tarea);
 end $$;
