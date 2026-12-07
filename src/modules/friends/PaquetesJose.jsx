@@ -335,7 +335,9 @@ function FormularioAsignacion({ base, onHecho, onCerrar }) {
           ? `El vínculo de «${r.paquete.nombre}» con ${cliente} ya existía: se actualizaron la fecha, la ubicación y el proyecto sin duplicar reservas.`
           : `«${r.paquete.nombre}» ya estaba vinculado con ${cliente} para el ${fecha(r.paquete.fecha_entrega)}: se reutilizó sin duplicar vínculos ni reservas.`);
       else {
-        const partes = [`«${r.paquete.nombre}» asignado a ${cliente}${r.paquete.proyecto_id ? ` (proyecto ${base.proyectos.find((p) => p.id === r.paquete.proyecto_id)?.nombre})` : ""} para el ${fecha(r.paquete.fecha_entrega)}`];
+        // Sin proyecto elegido, la base crea uno que esta lista todavía no tiene: no se nombra.
+        const proyecto = base.proyectos.find((p) => p.id === r.paquete.proyecto_id)?.nombre;
+        const partes = [`«${r.paquete.nombre}» asignado a ${cliente}${proyecto ? ` (proyecto ${proyecto})` : ""} para el ${fecha(r.paquete.fecha_entrega)}`];
         partes.push(`paquete del cliente creado como Cotizado; el catálogo sigue Disponible`);
         if (r.reservas.length) partes.push(`materiales reservados: ${r.reservas.map((x) => `${x.material} ${x.cantidad}`).join(", ")}`);
         partes.push(r.notificacion === "ENVIADA" ? `cotización ${r.cotizacion.codigo} enviada` : `cotización ${r.cotizacion.codigo} pendiente de reenvío`);
