@@ -100,6 +100,7 @@ export function createSupabaseRepo(client) {
     },
     confirmarRecepcion: (id) => rpc("confirmar_recepcion", { p_entrega: id }),
     pedidosDinamita: () => lista("dinamita_pedidos"),
+    stockPedidos: () => lista("dinamita_stock_cliente"),
     recursosEntrega: (sucursal) => rpc("dinamita_recursos", { p_sucursal: sucursal }),
     crearPedido: (sucursal, producto, cantidad, clave) => rpc("dinamita_crear_pedido", {
       p_sucursal: sucursal, p_items: [{ producto_id: producto, cantidad }], p_clave: clave,

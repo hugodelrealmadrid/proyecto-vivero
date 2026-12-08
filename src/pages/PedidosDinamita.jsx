@@ -15,30 +15,37 @@ function Selector({ nombre, etiqueta, opciones }) {
 
 function NuevoPedido({ ejecutar, ocupado }) {
   const { datos, error } = useCarga(repo.catalogoPedidos);
+  const { datos: stock, error: errorStock, recargar: recargarStock } = useCarga(repo.stockPedidos);
+  const [sucursal, setSucursal] = useState("");
+  const [producto, setProducto] = useState("");
+  const [cantidad, setCantidad] = useState(1);
   const intento = useRef(null);
-  function enviar(evento) {
+  const disponibles = stock?.filter((fila) => String(fila.sucursal_id) === sucursal) ?? [];
+  const saldo = disponibles.find((fila) => String(fila.producto_id) === producto)?.disponible ?? 0;
+  async function enviar(evento) {
     evento.preventDefault();
-    const formulario = evento.currentTarget;
-    const valores = new FormData(formulario);
-    const datos = ["sucursal", "producto", "cantidad"].map((campo) => Number(valores.get(campo)));
-    const firma = JSON.stringify(datos);
+    if (!Number.isInteger(Number(cantidad)) || Number(cantidad) < 1 || Number(cantidad) > saldo) return;
+    const valores = [Number(sucursal), Number(producto), Number(cantidad)];
+    const firma = JSON.stringify(valores);
     if (intento.current?.firma !== firma) intento.current = { firma, clave: crypto.randomUUID() };
-    ejecutar(async () => {
-      await repo.crearPedido(...datos, intento.current.clave);
+    await ejecutar(async () => {
+      await repo.crearPedido(...valores, intento.current.clave);
       intento.current = null;
-      formulario.reset();
+      setCantidad(1);
     }, "Pedido registrado.");
+    await recargarStock();
   }
-  if (!datos) return error ? <Mensajes error={error} /> : <p role="status">Cargando catálogo…</p>;
+  if (!datos || !stock) return error || errorStock ? <Mensajes error={error || errorStock} /> : <p role="status">Cargando catálogo y stock…</p>;
   if (!datos.plantas.length || !datos.sucursales.length) return <p>No hay plantas o sucursales disponibles.</p>;
   return <form className="section-panel" onSubmit={enviar}>
     <h2>Nuevo pedido</h2>
-    <Selector nombre="sucursal" etiqueta="Sucursal" opciones={datos.sucursales} />
-    <Selector nombre="producto" etiqueta="Planta" opciones={datos.plantas.map((planta) => ({
-      ...planta, nombre: `${planta.nombre} · ${bs(planta.precio)}`,
-    }))} />
-    <Campo etiqueta="Cantidad"><input name="cantidad" type="number" min="1" step="1" defaultValue="1" required /></Campo>
-    <button className="button primary" disabled={ocupado}>Registrar pedido</button>
+    <Mensajes error={error || errorStock} />
+    <button type="button" className="button" onClick={recargarStock} disabled={ocupado}>Actualizar stock</button>
+    <Campo etiqueta="Sucursal"><select required value={sucursal} onChange={(e) => { setSucursal(e.target.value); setProducto(""); }}><option value="">Selecciona una sucursal</option>{datos.sucursales.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}</select></Campo>
+    <Campo etiqueta="Planta"><select required value={producto} onChange={(e) => setProducto(e.target.value)}><option value="">Selecciona una planta</option>{datos.plantas.map((p) => { const disponible = disponibles.find((fila) => fila.producto_id === p.id)?.disponible ?? 0; return <option key={p.id} value={p.id} disabled={!disponible}>{p.nombre} · {bs(p.precio)} · {disponible} disponibles</option>; })}</select></Campo>
+    {producto && <p role="status">Quedan {saldo} unidades disponibles en esta sucursal.</p>}
+    <Campo etiqueta="Cantidad"><input name="cantidad" type="number" min="1" max={saldo || undefined} step="1" value={cantidad} onChange={(e) => setCantidad(e.target.value)} required /></Campo>
+    <button className="button primary" disabled={ocupado || !producto || !saldo || Number(cantidad) > saldo}>Registrar pedido</button>
   </form>;
 }
 

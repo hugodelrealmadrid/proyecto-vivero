@@ -17,11 +17,16 @@ export function ClientesDinamita() {
   const [fallo, setFallo] = useState("");
   async function guardar(evento) {
     evento.preventDefault();
+    const valores = new FormData(evento.currentTarget);
+    if (!edicion.id && !String(valores.get("ci_nit") ?? "").trim() && !String(valores.get("correo") ?? "").trim()) {
+      setFallo("Indica CI/NIT o correo para identificar al cliente y evitar duplicados.");
+      return;
+    }
     setGuardando(true);
     setFallo("");
     setMensaje("");
     try {
-      await repo.guardarCliente(edicion.id ?? null, new FormData(evento.currentTarget));
+      await repo.guardarCliente(edicion.id ?? null, valores);
       setMensaje(edicion.id ? "Cliente actualizado." : "Cliente registrado.");
       setEdicion(null);
       await recargar();
@@ -55,14 +60,19 @@ export function ClientesDinamita() {
 
 export function CatalogoDinamita() {
   const { datos, error } = useCarga(repo.catalogoPedidos);
+  const { datos: stock, error: errorStock, recargar: recargarStock } = useCarga(repo.stockPedidos);
+  const [sucursal, setSucursal] = useState("");
   return <section className="section-panel">
     <h1>Catálogo de plantas</h1>
-    <Mensajes error={error} />
+    <Mensajes error={error || errorStock} />
+    <button type="button" className="button" onClick={recargarStock}>Actualizar stock</button>
+    {datos && <Campo etiqueta="Consultar stock en sucursal"><select value={sucursal} onChange={(e) => setSucursal(e.target.value)}><option value="">Selecciona una sucursal</option>{datos.sucursales.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}</select></Campo>}
     {datos && <Tabla filas={datos.plantas} vacio="Aún no hay plantas activas." columnas={[
       { titulo: "Planta", valor: (p) => p.nombre },
       { titulo: "Especie", valor: (p) => p.especie || "—" },
       { titulo: "Descripción", valor: (p) => p.descripcion || "—" },
       { titulo: "Precio", valor: (p) => bs(p.precio) },
+      { titulo: "Disponibles", valor: (p) => sucursal ? (stock?.find((fila) => String(fila.sucursal_id) === sucursal && fila.producto_id === p.id)?.disponible ?? 0) : "Selecciona sucursal" },
     ]} />}
     <a className="button primary" href="#usuarios/pedidos">Hacer un pedido</a>
   </section>;
