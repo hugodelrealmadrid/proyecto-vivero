@@ -4,10 +4,12 @@ import EmptyTable from "../components/EmptyTable";
 import { useAuth } from "../context/AuthContext";
 
 const PUESTOS = [
-  { idPuesto: 1, nombre: "Gerente", descripcion: "Encargado general", estado: "Activo" },
-  { idPuesto: 2, nombre: "Ventas", descripcion: "Atencion y ventas", estado: "Activo" },
-  { idPuesto: 3, nombre: "Almacen", descripcion: "Control de inventario", estado: "Activo" },
-  { idPuesto: 4, nombre: "Soporte", descripcion: "Soporte tecnico", estado: "Activo" },
+  { idPuesto: 1, nombre: "Administrador", descripcion: "Gestion general del vivero", estado: "Activo" },
+  { idPuesto: 2, nombre: "Supervisor", descripcion: "Supervisa al personal y trabajos", estado: "Activo" },
+  { idPuesto: 3, nombre: "Jardinero", descripcion: "Cuidado y mantenimiento de plantas", estado: "Activo" },
+  { idPuesto: 4, nombre: "Diseñador de Ambientes", descripcion: "Diseña decoracion con plantas", estado: "Activo" },
+  { idPuesto: 5, nombre: "Conductor", descripcion: "Entregas y transporte", estado: "Activo" },
+  { idPuesto: 6, nombre: "Cliente", descripcion: "Compra plantas y servicios", estado: "Activo" },
 ];
 
 export default function PersonalPage() {
