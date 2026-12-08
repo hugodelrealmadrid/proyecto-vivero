@@ -1,0 +1,404 @@
+{
+  "Monstera": {
+    "file": "/plantas/planta-01.jpg",
+    "source": "https://www.inaturalist.org/observations/413696607",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/761454959/square.jpg",
+    "license": "cc0",
+    "attribution": "no rights reserved",
+    "scientific": "Monstera deliciosa"
+  },
+  "Sábila": {
+    "file": "/plantas/planta-02.jpg",
+    "source": "https://www.inaturalist.org/observations/416536432",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/767137361/square.jpg",
+    "license": "cc-by",
+    "attribution": "(c) Scott, some rights reserved (CC BY)",
+    "scientific": "Aloe vera"
+  },
+  "Lavanda": {
+    "file": "/plantas/planta-03.jpg",
+    "source": "https://www.inaturalist.org/observations/418611382",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/771283387/square.jpg",
+    "license": "cc-by",
+    "attribution": "(c) Dr. Alexey Yakovlev, some rights reserved (CC BY)",
+    "scientific": "Lavandula angustifolia"
+  },
+  "Romero": {
+    "file": "/plantas/planta-04.jpg",
+    "source": "https://www.inaturalist.org/observations/419094792",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/772277755/square.jpg",
+    "license": "cc0",
+    "attribution": "no rights reserved",
+    "scientific": "Salvia rosmarinus"
+  },
+  "Albahaca": {
+    "file": "/plantas/planta-05.jpg",
+    "source": "https://www.inaturalist.org/observations/414508270",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/763088532/square.jpg",
+    "license": "cc-by",
+    "attribution": "(c) The Great Walter, some rights reserved (CC BY)",
+    "scientific": "Ocimum basilicum"
+  },
+  "Menta": {
+    "file": "/plantas/planta-06.jpg",
+    "source": "https://www.inaturalist.org/observations/403969129",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/741785390/square.jpg",
+    "license": "cc-by",
+    "attribution": "(c) ikelman, some rights reserved (CC BY)",
+    "scientific": "Mentha × piperita"
+  },
+  "Orquídea": {
+    "file": "/plantas/planta-07.jpg",
+    "source": "https://www.inaturalist.org/observations/412815469",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/759666793/square.jpg",
+    "license": "cc-by",
+    "attribution": "(c) Rob Foster, some rights reserved (CC BY)",
+    "scientific": "Phalaenopsis × hybrid",
+    "photoTaxon": "Phalaenopsis amabilis"
+  },
+  "Rosa": {
+    "file": "/plantas/planta-08.jpg",
+    "source": "https://www.inaturalist.org/observations/414886997",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/763855661/square.jpg",
+    "license": "cc-by",
+    "attribution": "(c) Oleksandr Shynder, some rights reserved (CC BY)",
+    "scientific": "Rosa × hybrida"
+  },
+  "Jazmín": {
+    "file": "/plantas/planta-09.jpg",
+    "source": "https://www.inaturalist.org/observations/412581546",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/759200709/square.jpg",
+    "license": "cc-by",
+    "attribution": "(c) Jenn Wren, some rights reserved (CC BY)",
+    "scientific": "Jasminum officinale"
+  },
+  "Geranio": {
+    "file": "/plantas/planta-10.jpg",
+    "source": "https://www.inaturalist.org/observations/418671597",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/771411390/square.jpg",
+    "license": "cc0",
+    "attribution": "no rights reserved",
+    "scientific": "Pelargonium × hortorum"
+  },
+  "Begonia": {
+    "file": "/plantas/planta-11.jpg",
+    "source": "https://www.inaturalist.org/observations/418619723",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/771306608/square.jpg",
+    "license": "cc-by",
+    "attribution": "(c) Paulo C. O. Cunha, some rights reserved (CC BY)",
+    "scientific": "Begonia semperflorens"
+  },
+  "Hortensia": {
+    "file": "/plantas/planta-12.jpg",
+    "source": "https://www.inaturalist.org/observations/417657231",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/769373186/square.jpg",
+    "license": "cc-by",
+    "attribution": "(c) Michel Pick, some rights reserved (CC BY)",
+    "scientific": "Hydrangea macrophylla"
+  },
+  "Girasol": {
+    "file": "/plantas/planta-13.jpg",
+    "source": "https://www.inaturalist.org/observations/418846251",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/771764680/square.jpg",
+    "license": "cc-by",
+    "attribution": "(c) Victor Perez Jr, some rights reserved (CC BY)",
+    "scientific": "Helianthus annuus"
+  },
+  "Margarita": {
+    "file": "/plantas/planta-14.jpg",
+    "source": "https://www.inaturalist.org/observations/419161971",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/772418763/square.jpg",
+    "license": "cc0",
+    "attribution": "no rights reserved",
+    "scientific": "Bellis perennis"
+  },
+  "Petunia": {
+    "file": "/plantas/planta-15.jpg",
+    "source": "https://www.inaturalist.org/observations/409147405",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/752226445/square.jpg",
+    "license": "cc0",
+    "attribution": "no rights reserved",
+    "scientific": "Petunia × atkinsiana"
+  },
+  "Clavel": {
+    "file": "/plantas/planta-16.jpg",
+    "source": "https://www.inaturalist.org/observations/412649566",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/759341967/square.jpg",
+    "license": "cc-by",
+    "attribution": "(c) Francesco R, some rights reserved (CC BY)",
+    "scientific": "Dianthus caryophyllus"
+  },
+  "Crisantemo": {
+    "file": "/plantas/planta-17.jpg",
+    "source": "https://www.inaturalist.org/observations/361530371",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/659799003/square.jpg",
+    "license": "cc0",
+    "attribution": "no rights reserved",
+    "scientific": "Chrysanthemum × morifolium"
+  },
+  "Buganvilla": {
+    "file": "/plantas/planta-18.jpg",
+    "source": "https://www.inaturalist.org/observations/411411611",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/756839130/square.jpg",
+    "license": "cc0",
+    "attribution": "no rights reserved",
+    "scientific": "Bougainvillea glabra"
+  },
+  "Sansevieria": {
+    "file": "/plantas/planta-19.jpg",
+    "source": "https://www.inaturalist.org/observations/415572328",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/765248651/square.jpg",
+    "license": "cc-by-sa",
+    "attribution": "(c) James K. Douch, some rights reserved (CC BY-SA)",
+    "scientific": "Dracaena trifasciata"
+  },
+  "Poto": {
+    "file": "/plantas/planta-20.jpg",
+    "source": "https://www.inaturalist.org/observations/418534469",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/771138470/square.jpg",
+    "license": "cc-by",
+    "attribution": "(c) jjfeiler, some rights reserved (CC BY)",
+    "scientific": "Epipremnum aureum"
+  },
+  "Cinta": {
+    "file": "/plantas/planta-21.jpg",
+    "source": "https://www.inaturalist.org/observations/415600252",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/765302666/square.jpg",
+    "license": "cc-by-sa",
+    "attribution": "(c) Paul Emms, some rights reserved (CC BY-SA)",
+    "scientific": "Chlorophytum comosum"
+  },
+  "Helecho de Boston": {
+    "file": "/plantas/planta-22.jpg",
+    "source": "https://www.inaturalist.org/observations/419015969",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/772109861/square.jpg",
+    "license": "cc-by",
+    "attribution": "(c) Mary, some rights reserved (CC BY)",
+    "scientific": "Nephrolepis exaltata"
+  },
+  "Espatifilo": {
+    "file": "/plantas/planta-23.jpg",
+    "source": "https://www.inaturalist.org/observations/380611240",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/696335937/square.jpg",
+    "license": "cc-by",
+    "attribution": "(c) James Heal, some rights reserved (CC BY)",
+    "scientific": "Spathiphyllum wallisii"
+  },
+  "Anturio": {
+    "file": "/plantas/planta-24.jpg",
+    "source": "https://www.inaturalist.org/observations/414565535",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/763203155/square.jpg",
+    "license": "cc-by",
+    "attribution": "(c) Paul Lewis, some rights reserved (CC BY)",
+    "scientific": "Anthurium andraeanum"
+  },
+  "Ficus": {
+    "file": "/plantas/planta-25.jpg",
+    "source": "https://www.inaturalist.org/observations/408288821",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/748942761/square.jpg",
+    "license": "cc-by",
+    "attribution": "(c) Pranav Chandra Bose, some rights reserved (CC BY)",
+    "scientific": "Ficus benjamina"
+  },
+  "Árbol de jade": {
+    "file": "/plantas/planta-26.jpg",
+    "source": "https://www.inaturalist.org/observations/416125567",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/766311480/square.jpg",
+    "license": "cc-by",
+    "attribution": "(c) Vasco Henrique Oliveira Fonseca, some rights reserved (CC BY)",
+    "scientific": "Crassula ovata"
+  },
+  "Echeveria": {
+    "file": "/plantas/planta-27.jpg",
+    "source": "https://www.inaturalist.org/observations/354804663",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/647206028/square.jpg",
+    "license": "cc-by",
+    "attribution": "(c) Joseph Bray, some rights reserved (CC BY)",
+    "scientific": "Echeveria elegans"
+  },
+  "Haworthia": {
+    "file": "/plantas/planta-28.jpg",
+    "source": "https://www.inaturalist.org/observations/207718270",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/367450770/square.jpeg",
+    "license": "cc-by",
+    "attribution": "(c) Luc Strydom, some rights reserved (CC BY)",
+    "scientific": "Haworthiopsis attenuata"
+  },
+  "Sedum": {
+    "file": "/plantas/planta-29.jpg",
+    "source": "https://www.inaturalist.org/observations/405461381",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/744757459/square.jpg",
+    "license": "cc0",
+    "attribution": "no rights reserved",
+    "scientific": "Sedum morganianum",
+    "photoTaxon": "Sedum morganianum"
+  },
+  "Cactus de Navidad": {
+    "file": "/plantas/planta-30.jpg",
+    "source": "https://www.inaturalist.org/observations/367265824",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/670665347/square.jpg",
+    "license": "cc-by",
+    "attribution": "(c) Pablo CauÃƒÂ£ da Silva Toledo, some rights reserved (CC BY)",
+    "scientific": "Schlumbergera truncata"
+  },
+  "Nopal": {
+    "file": "/plantas/planta-31.jpg",
+    "source": "https://www.inaturalist.org/observations/418726659",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/771518850/square.jpg",
+    "license": "cc-by",
+    "attribution": "(c) Xavier Mas, some rights reserved (CC BY)",
+    "scientific": "Opuntia ficus-indica"
+  },
+  "Cactus barril": {
+    "file": "/plantas/planta-32.jpg",
+    "source": "https://www.inaturalist.org/observations/252125815",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/451271761/square.jpg",
+    "license": "cc-by",
+    "attribution": "(c) Kevin Faccenda, some rights reserved (CC BY)",
+    "scientific": "Echinocactus grusonii"
+  },
+  "Limonero": {
+    "file": "/plantas/planta-33.jpg",
+    "source": "https://www.inaturalist.org/observations/389190764",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/712865492/square.jpg",
+    "license": "cc-by",
+    "attribution": "(c) claire, some rights reserved (CC BY)",
+    "scientific": "Citrus × limon"
+  },
+  "Naranjo": {
+    "file": "/plantas/planta-34.jpg",
+    "source": "https://www.inaturalist.org/observations/389421810",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/713311700/square.jpg",
+    "license": "cc-by",
+    "attribution": "(c) The Great Walter, some rights reserved (CC BY)",
+    "scientific": "Citrus × sinensis"
+  },
+  "Mandarino": {
+    "file": "/plantas/planta-35.jpg",
+    "source": "https://www.inaturalist.org/observations/398152260",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/730342970/square.jpg",
+    "license": "cc-by",
+    "attribution": "(c) The Great Walter, some rights reserved (CC BY)",
+    "scientific": "Citrus reticulata"
+  },
+  "Duraznero": {
+    "file": "/plantas/planta-36.jpg",
+    "source": "https://www.inaturalist.org/observations/418049850",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/770157349/square.jpg",
+    "license": "cc-by-sa",
+    "attribution": "(c) Tony Wills, some rights reserved (CC BY-SA)",
+    "scientific": "Prunus persica"
+  },
+  "Manzano": {
+    "file": "/plantas/planta-37.jpg",
+    "source": "https://www.inaturalist.org/observations/418930582",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/771934598/square.jpg",
+    "license": "cc-by-sa",
+    "attribution": "(c) Serhiy Panchenko, some rights reserved (CC BY-SA)",
+    "scientific": "Malus domestica"
+  },
+  "Granado": {
+    "file": "/plantas/planta-38.jpg",
+    "source": "https://www.inaturalist.org/observations/415742953",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/765578100/square.jpg",
+    "license": "cc-by",
+    "attribution": "(c) Sue Ann Kendall, some rights reserved (CC BY)",
+    "scientific": "Punica granatum"
+  },
+  "Higuera": {
+    "file": "/plantas/planta-39.jpg",
+    "source": "https://www.inaturalist.org/observations/418942617",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/771957797/square.jpg",
+    "license": "cc-by-sa",
+    "attribution": "(c) Pere Barnola, some rights reserved (CC BY-SA)",
+    "scientific": "Ficus carica"
+  },
+  "Aguacate": {
+    "file": "/plantas/planta-40.jpg",
+    "source": "https://www.inaturalist.org/observations/415568862",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/765241075/square.jpg",
+    "license": "cc-by",
+    "attribution": "(c) Chris Ecroyd, some rights reserved (CC BY)",
+    "scientific": "Persea americana"
+  },
+  "Tomillo": {
+    "file": "/plantas/planta-41.jpg",
+    "source": "https://www.inaturalist.org/observations/418292187",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/770645017/square.jpg",
+    "license": "cc-by",
+    "attribution": "(c) Andrew Poad, some rights reserved (CC BY)",
+    "scientific": "Thymus vulgaris"
+  },
+  "Orégano": {
+    "file": "/plantas/planta-42.jpg",
+    "source": "https://www.inaturalist.org/observations/418812641",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/771694536/square.jpg",
+    "license": "cc-by",
+    "attribution": "(c) zebedeugalinha, some rights reserved (CC BY)",
+    "scientific": "Origanum vulgare"
+  },
+  "Hierbabuena": {
+    "file": "/plantas/planta-43.jpg",
+    "source": "https://www.inaturalist.org/observations/418901801",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/771877482/square.jpg",
+    "license": "cc-by",
+    "attribution": "(c) The Great Walter, some rights reserved (CC BY)",
+    "scientific": "Mentha spicata"
+  },
+  "Manzanilla": {
+    "file": "/plantas/planta-44.jpg",
+    "source": "https://www.inaturalist.org/observations/414331476",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/762732627/square.jpg",
+    "license": "cc0",
+    "attribution": "no rights reserved",
+    "scientific": "Matricaria chamomilla"
+  },
+  "Caléndula": {
+    "file": "/plantas/planta-45.jpg",
+    "source": "https://www.inaturalist.org/observations/418980829",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/772028997/square.jpg",
+    "license": "cc-by",
+    "attribution": "(c) guywallbanks, some rights reserved (CC BY)",
+    "scientific": "Calendula officinalis"
+  },
+  "Dalia": {
+    "file": "/plantas/planta-46.jpg",
+    "source": "https://www.inaturalist.org/observations/400620138",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/735199825/square.jpg",
+    "license": "cc0",
+    "attribution": "no rights reserved",
+    "scientific": "Dahlia pinnata"
+  },
+  "Gardenia": {
+    "file": "/plantas/planta-47.jpg",
+    "source": "https://www.inaturalist.org/observations/417659773",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/769379125/square.jpg",
+    "license": "cc-by-sa",
+    "attribution": "(c) vrxz, some rights reserved (CC BY-SA)",
+    "scientific": "Gardenia jasminoides"
+  },
+  "Azalea": {
+    "file": "/plantas/planta-48.jpg",
+    "source": "https://www.inaturalist.org/observations/414684386",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/763440208/square.jpg",
+    "license": "cc0",
+    "attribution": "no rights reserved",
+    "scientific": "Rhododendron simsii"
+  },
+  "Palma areca": {
+    "file": "/plantas/planta-49.jpg",
+    "source": "https://www.inaturalist.org/observations/418772356",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/771613073/square.jpg",
+    "license": "cc-by",
+    "attribution": "(c) SofÃƒÂ­a GarcÃƒÂ­a, some rights reserved (CC BY)",
+    "scientific": "Dypsis lutescens"
+  },
+  "Hiedra": {
+    "file": "/plantas/planta-50.jpg",
+    "source": "https://www.inaturalist.org/observations/419152262",
+    "photo": "https://inaturalist-open-data.s3.amazonaws.com/photos/772398974/square.jpg",
+    "license": "cc-by",
+    "attribution": "(c) betsyyyy, some rights reserved (CC BY)",
+    "scientific": "Hedera helix"
+  }
+}
