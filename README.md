@@ -195,3 +195,7 @@ Sin claves, los datos se guardan en el navegador con las mismas reglas que la ba
 Notas de la base: el personal y los puestos los registra Personal (Code³); el stock se calcula con movimientos inmutables; una compra de un material nuevo en la sucursal crea su stock con umbral 1, ajustable con UC12.
 
 Pruebas: `npm test` · Build: `npm run build`.
+
+## Code³ · Gestión de plantas
+
+El módulo Plantas e inventario incluye catálogo demostrativo de 50 especies, gestión local de lotes y movimientos, cuidados, bajas lógicas, órdenes locales de suministros y reportes. Consulta [IMPLEMENTACION-CODE3-PLANTAS.md](IMPLEMENTACION-CODE3-PLANTAS.md) para conocer el alcance, las pruebas y las limitaciones de la integración con Supabase y las fotografías.

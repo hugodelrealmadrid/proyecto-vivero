@@ -10,6 +10,7 @@ export const modules = [
     icon: "plant",
     description: "El cuidado comienza desde la raíz.",
     entities: [
+      ["resumen_plantas", "Resumen", "Indicadores del vivero"],
       [
         "planta",
         "Plantas",
@@ -25,6 +26,9 @@ export const modules = [
         "Actividades de cuidado",
         "ID,Lote,Tipo,Fecha,Responsable,Observaciones,Próxima fecha",
       ],
+      ["bajas_plantas", "Historial de bajas", "ID,Planta,Lote,Cantidad,Motivo,Responsable,Fecha"],
+      ["ordenes_plantas", "Órdenes de suministros", "Número,Fecha,Sucursal,Proveedor,Responsable,Total,Estado"],
+      ["reportes_plantas", "Reportes", "Reporte,Registros,Fecha de generación"],
     ],
   },
   {
