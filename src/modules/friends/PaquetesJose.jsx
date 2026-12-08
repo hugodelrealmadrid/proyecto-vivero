@@ -14,7 +14,7 @@ import { validarAprobacion, validarAsignacion, validarPaquetePersonalizado } fro
 
 const TIPOS_ELEMENTO = { PLANTA: "Planta", MATERIAL: "Material", SERVICIO: "Servicio" };
 const LISTA_DE = { PLANTA: "plantas", MATERIAL: "materiales", SERVICIO: "servicios" };
-const nuevaClave = (prefijo) => `${prefijo}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+const nuevaClave = () => crypto.randomUUID(); // la base exige un uuid como clave de reintento
 
 /** Texto de una fila de auditoría de paquete (sirve para crear, asignar, aprobar, modificar o eliminar). */
 export function resumenAuditoriaPaquete(a) {
@@ -100,7 +100,7 @@ function PaquetePersonalizado({ onHecho, onCerrar }) {
   const [previa, setPrevia] = useState(null); // costo y reservas (sin guardar)
   const [problema, setProblema] = useState(null);
   const [ocupado, setOcupado] = useState(false);
-  const [clave] = useState(() => nuevaClave("personalizado")); // un reintento no duplica el paquete ni las reservas
+  const [clave] = useState(() => nuevaClave()); // un reintento no duplica el paquete ni las reservas
   const { datos: catalogo } = useCarga(() => repo.catalogoElementos(), []);
   const { datos: clientes } = useCarga(() => repo.buscarClientes(busqueda), [busqueda]);
   const { datos: sucursales } = useCarga(() => repo.sucursalesParaPaquetes(), []);
@@ -306,7 +306,7 @@ function FormularioAsignacion({ base, onHecho, onCerrar }) {
   const [tocado, setTocado] = useState({});
   const [problema, setProblema] = useState(null);
   const [ocupado, setOcupado] = useState(false);
-  const [clave] = useState(() => nuevaClave(`asignar-${paq.id}`));
+  const [clave] = useState(() => nuevaClave());
   const { datos: previa } = useCarga(() => repo.previsualizarAsignacion(paq.id, { sucursal_id: datos.sucursal_id }), [paq.id, datos.sucursal_id]);
 
   const errores = validarAsignacion(datos, hoy());
@@ -335,7 +335,9 @@ function FormularioAsignacion({ base, onHecho, onCerrar }) {
           ? `El vínculo de «${r.paquete.nombre}» con ${cliente} ya existía: se actualizaron la fecha, la ubicación y el proyecto sin duplicar reservas.`
           : `«${r.paquete.nombre}» ya estaba vinculado con ${cliente} para el ${fecha(r.paquete.fecha_entrega)}: se reutilizó sin duplicar vínculos ni reservas.`);
       else {
-        const partes = [`«${r.paquete.nombre}» asignado a ${cliente}${r.paquete.proyecto_id ? ` (proyecto ${base.proyectos.find((p) => p.id === r.paquete.proyecto_id)?.nombre})` : ""} para el ${fecha(r.paquete.fecha_entrega)}`];
+        // Sin proyecto elegido, la base crea uno que esta lista todavía no tiene: no se nombra.
+        const proyecto = base.proyectos.find((p) => p.id === r.paquete.proyecto_id)?.nombre;
+        const partes = [`«${r.paquete.nombre}» asignado a ${cliente}${proyecto ? ` (proyecto ${proyecto})` : ""} para el ${fecha(r.paquete.fecha_entrega)}`];
         partes.push(`paquete del cliente creado como Cotizado; el catálogo sigue Disponible`);
         if (r.reservas.length) partes.push(`materiales reservados: ${r.reservas.map((x) => `${x.material} ${x.cantidad}`).join(", ")}`);
         partes.push(r.notificacion === "ENVIADA" ? `cotización ${r.cotizacion.codigo} enviada` : `cotización ${r.cotizacion.codigo} pendiente de reenvío`);

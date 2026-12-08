@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Icon from "./Icon.jsx";
-import { modules } from "../modules.js";
+import { gruposSupervisor, gruposTrabajador, modules, rolesTrabajador } from "../modules.js";
 import { rutaCuenta, useAuth } from "../auth/AuthContext.jsx";
 const normalize = (value) =>
   value
@@ -53,7 +53,8 @@ export default function Layout({ route, onDialog, children }) {
     window.scrollTo(0, 0);
   }, [route]);
   const modulosVisibles = user?.role === "admin" ? modules
-    : user?.role === "supervisor" ? modules.filter((g) => ["compras", "ventas", "entregas"].includes(g.key)) : [];
+    : user?.role === "supervisor" ? modules.filter((g) => gruposSupervisor.includes(g.key))
+    : rolesTrabajador.includes(user?.role) ? modules.filter((g) => gruposTrabajador.includes(g.key)) : [];
   const panel = user ? rutaCuenta(user) : "inicio";
   const [grupoActual, seccionActual] = route.split("/");
   const moduloActual = modulosVisibles.find((modulo) => modulo.key === grupoActual);
@@ -137,6 +138,8 @@ export default function Layout({ route, onDialog, children }) {
             : user
               ? user.role === "conductor" ? " · Conductor"
                 : user.role === "supervisor" ? " · Supervisión"
+                : user.role === "disenador" ? " · Diseño de paquetes"
+                : user.role === "jardinero" ? " · Mis tareas"
                 : user.role === "user" ? " · Mi jardín" : ""
               : ""}
         </span>
@@ -279,6 +282,11 @@ export default function Layout({ route, onDialog, children }) {
           {user?.role === "supervisor" && (
             <a href="#compras" className={route.split("/")[0] === "compras" ? "active" : ""}>
               Compras y sucursales
+            </a>
+          )}
+          {rolesTrabajador.includes(user?.role) && (
+            <a href={`#${rutaCuenta(user)}`} className={route.split("/")[0] === "tareas" ? "active" : ""}>
+              {user.role === "disenador" ? "Paquetes de decoración" : "Mis tareas"}
             </a>
           )}
           {user?.role === "admin" && (

@@ -250,6 +250,11 @@ function RegistrarTarea({ perfil, onHecho, onCerrar }) {
     );
 
   /* --- Paso 6: resumen y confirmación --- */
+  // En modo MANUAL se muestra el nombre del trabajador elegido; los otros dos modos tienen su texto.
+  const TEXTO_ASIGNACION = {
+    AUTOMATICA: "Asignación automática (especialidad, disponibilidad y menor carga)",
+    SIN_TRABAJADOR: "Sin trabajador: queda Pendiente de asignación",
+  };
   if (vista === "confirmar")
     return (
       <Modal title="Confirmar registro de tarea" onClose={onCerrar}>
@@ -260,7 +265,7 @@ function RegistrarTarea({ perfil, onHecho, onCerrar }) {
           <div><dt>Fecha programada</dt><dd>{fecha(datos.fecha_programada)}</dd></div>
           <div><dt>Prioridad</dt><dd>{PRIORIDAD[datos.prioridad]}</dd></div>
           <div><dt>Paquete</dt><dd>{paquete ? `${paquete.nombre} (${paquete.cliente})` : "Sin paquete"}</dd></div>
-          <div><dt>Trabajador</dt><dd>{datos.modo_asignacion === "MANUAL" ? datos.trabajador.nombre : "Asignación automática (especialidad, disponibilidad y menor carga)"}</dd></div>
+          <div><dt>Trabajador</dt><dd>{TEXTO_ASIGNACION[datos.modo_asignacion] ?? datos.trabajador?.nombre}</dd></div>
           <div><dt>Materiales</dt><dd>{datos.materiales.length ? datos.materiales.map((l) => `${material(l.material_id)?.nombre}: ${l.cantidad} ${material(l.material_id)?.unidad}`).join(" · ") : "Ninguno"}</dd></div>
         </dl>
         <p className="field-hint">Al confirmar se guardan juntas la tarea, la asignación y la reserva de materiales (todo o nada), y se notifica al trabajador.</p>
@@ -430,7 +435,12 @@ function DetalleTarea({ id, onCerrar, onYaNoExiste }) {
             {t.paquete && <div><dt>Paquete</dt><dd>{t.paquete}</dd></div>}
             <div>
               <dt>Materiales</dt>
-              <dd>{t.materiales.length ? t.materiales.map((m) => `${m.material}: ${m.cantidad} ${m.unidad ?? ""}`.trim()).join(" · ") : "Ninguno"}</dd>
+              {/* Al completar se muestra también lo realmente usado (el resto se liberó al inventario). */}
+              <dd>{t.materiales.length ? t.materiales.map((m) => {
+                const linea = `${m.material}: ${m.cantidad} ${m.unidad ?? ""}`.trim();
+                const usado = m.cantidad_usada ?? 0;
+                return usado > 0 || t.estado === "COMPLETADO" ? `${linea} reservadas, ${usado} usadas` : linea;
+              }).join(" · ") : "Ninguno"}</dd>
             </div>
           </dl>
           <h3>Historial de cambios de estado</h3>
@@ -541,6 +551,16 @@ export function ConsultarTareas({ version = 0, acciones }) {
 
 /* ============================ Pantalla ============================ */
 
+/** Sucursales que el usuario gestiona (de los datos de prueba o de vivero-db, según el repositorio). */
+function SelectorSucursal({ valor, onCambiar }) {
+  const sucursales = useCarga(() => repo.catalogoTarea(valor), []).datos?.sucursales ?? [];
+  return (
+    <select value={valor} onChange={(e) => onCambiar(Number(e.target.value))}>
+      {sucursales.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
+    </select>
+  );
+}
+
 function PantallaTareas({ perfil }) {
   const puedeRegistrar = perfil.rol === "supervisor" || perfil.rol === "administrador";
   const [version, setVersion] = useState(0); // al registrar una tarea se vuelve a consultar la lista (UC4.2)
@@ -582,10 +602,8 @@ function PantallaTareas({ perfil }) {
         <Modal title="Trabajadores de la sucursal" onClose={() => setModal(null)}>
           {perfil.rol === "administrador" && (
             <Campo etiqueta="Sucursal">
-              <select value={sucursalTrabajadores} onChange={(e) => setSucursalTrabajadores(Number(e.target.value))}>
-                <option value={1}>Sucursal Central</option>
-                <option value={2}>Sucursal Quillacollo</option>
-              </select>
+              <SelectorSucursal valor={sucursalTrabajadores} onCambiar={setSucursalTrabajadores} />
+
             </Campo>
           )}
           <VisualizarTrabajadores key={sucursalTrabajadores} sucursalId={sucursalTrabajadores} fechaProgramada={dia(0)} />

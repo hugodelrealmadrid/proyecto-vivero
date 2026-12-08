@@ -11,7 +11,7 @@ import AuthPage from "./pages/AuthPage.jsx";
 import ConductorPage from "./pages/ConductorPage.jsx";
 import PedidosDinamita from "./pages/PedidosDinamita.jsx";
 import { CatalogoDinamita, ComprasCliente } from "./pages/DinamitaGestion.jsx";
-import { modules, notifications } from "./modules.js";
+import { gruposSupervisor, gruposTrabajador, modules, notifications } from "./modules.js";
 import RequireRole from "./auth/RequireRole.jsx";
 import { useAuth } from "./auth/AuthContext.jsx";
 export default function App() {
@@ -34,7 +34,7 @@ export default function App() {
   const validGroup =
     group && (!entityKey || entity) && route.split("/").length <= 2;
   useEffect(() => {
-    document.title = `${route === "inicio" ? "Principal" : route === "admin" ? "Administración" : route === "iniciar-sesion" ? "Iniciar sesión" : route === "registro" ? "Crear cuenta" : groupKey === "usuarios" ? "Usuarios" : entity?.name || group?.name || (route === "notificaciones" ? "Notificaciones" : route === "logos" ? "Identidad visual" : "Página no encontrada")} · El Jardín del Mapache`;
+    document.title = `${route === "inicio" ? "Principal" : route === "admin" ? "Administración" : route === "iniciar-sesion" ? "Iniciar sesión" : route === "registro" ? "Crear cuenta" : groupKey === "usuarios" ? "Usuarios" : entity?.name || group?.name || (route === "notificaciones" ? "Notificaciones" : route === "conductor" ? "Mis entregas" : route === "logos" ? "Identidad visual" : "Página no encontrada")} · El Jardín del Mapache`;
   }, [route, entity, group, groupKey]);
   let content;
   if (route === "inicio") content = <HomePage />;
@@ -90,7 +90,11 @@ export default function App() {
       </section>
     );
   if (route === "admin" || validGroup || route === "logos")
-    content = <RequireRole role="admin" permitirSupervisor={["compras", "ventas", "entregas"].includes(groupKey)}>{content}</RequireRole>;
+    content = (
+      <RequireRole role="admin" permitirSupervisor={gruposSupervisor.includes(groupKey)} permitirTrabajador={gruposTrabajador.includes(groupKey)}>
+        {content}
+      </RequireRole>
+    );
   else if (groupKey === "usuarios")
     content = <RequireRole role="user">{content}</RequireRole>;
   else if (route === "notificaciones")
