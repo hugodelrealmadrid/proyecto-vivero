@@ -136,3 +136,18 @@ export const bs = (n) =>
 export const fecha = (iso) => (iso ? new Date(iso).toLocaleDateString("es-BO") : "—");
 export const fechaHora = (iso) =>
   iso ? new Date(iso).toLocaleString("es-BO", { dateStyle: "short", timeStyle: "short" }) : "—";
+
+/* ---------------- UC13: trasladar stock entre sucursales ---------------- */
+
+/** UC13 4a: cantidad positiva con hasta 3 decimales y motivo obligatorio. Devuelve { campo: mensaje }. */
+export function validarTraslado({ cantidad, motivo }) {
+  const errores = {};
+  const texto = String(cantidad ?? "").trim().replace(",", ".");
+  const n = Number(texto);
+  if (!texto) errores.cantidad = "Ingresa la cantidad a trasladar.";
+  else if (!Number.isFinite(n)) errores.cantidad = "La cantidad debe ser un número.";
+  else if (n <= 0) errores.cantidad = "La cantidad debe ser mayor que 0.";
+  else if (!/^\d+(\.\d{1,3})?$/.test(texto)) errores.cantidad = "La cantidad admite hasta 3 decimales.";
+  if (!normalizar(motivo)) errores.motivo = "El motivo es obligatorio.";
+  return errores;
+}

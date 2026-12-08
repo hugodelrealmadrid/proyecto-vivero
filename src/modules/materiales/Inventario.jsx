@@ -1,11 +1,11 @@
 /* Módulo 2 · Materiales, stock y alertas (Grupo Mapache)
  * Catálogo de materiales · UC9 Consultar stock · UC12 Configurar umbral mínimo
  * Movimientos de material · UC11 Notificar bajo stock. */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Modal from "../../components/Modal.jsx";
 import { repo } from "../mapache/repo.js";
 import { Campo, Estado, Marco, Mensajes, Tabla, useCarga } from "../mapache/Marco.jsx";
-import { fecha, fechaHora, bs, validarMaterial, validarUmbral } from "../mapache/rules.js";
+import { fecha, fechaHora, bs, validarMaterial, validarTraslado, validarUmbral } from "../mapache/rules.js";
 import { PREFILL } from "./Compras.jsx";
 
 const iniciarCompra = (sucursal_id, material_id) => {
@@ -151,6 +151,67 @@ function ConfigurarUmbral({ fila, sucursales, materiales, onHecho, onCerrar }) {
   );
 }
 
+/* ------------------------------------------------------------------ UC13 traslado de stock */
+function TrasladarStock({ fila, stock, onHecho, onCerrar }) {
+  const destinos = stock.filter((x) => x.material_id === fila.material_id && x.sucursal_id !== fila.sucursal_id && x.sucursal_estado === "ACTIVA");
+  const clave = useRef(globalThis.crypto.randomUUID());
+  const [destino, setDestino] = useState(destinos[0]?.stock_id ?? "");
+  const [cantidad, setCantidad] = useState("");
+  const [motivo, setMotivo] = useState("");
+  const [tocado, setTocado] = useState(false);
+  const [error, setError] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const errores = validarTraslado({ cantidad, motivo });
+  async function enviar(e) {
+    e.preventDefault();
+    setTocado(true);
+    setError("");
+    if (!destino) return setError("Elige la sucursal de destino.");
+    if (Object.keys(errores).length) return;
+    setOcupado(true);
+    try {
+      await repo.trasladarStock(fila.stock_id, destino, cantidad, motivo, clave.current);
+      const d = destinos.find((x) => String(x.stock_id) === String(destino));
+      onHecho(`Se trasladaron ${cantidad} ${fila.unidad} de ${fila.material} desde ${fila.sucursal} hacia ${d?.sucursal}.`);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setOcupado(false);
+    }
+  }
+  return (
+    <Modal title="Trasladar stock" onClose={onCerrar}>
+      <form onSubmit={enviar} noValidate>
+        <p><strong>{fila.material}</strong> · origen: {fila.sucursal} · disponible: {fila.disponible} {fila.unidad}</p>
+        {destinos.length === 0 ? (
+          <p className="form-message error" role="alert">
+            Ninguna otra sucursal activa tiene este material en stock. Registra primero una compra en la sucursal de destino.
+          </p>
+        ) : (
+          <>
+            <Campo etiqueta="Sucursal de destino">
+              <select value={destino} onChange={(e) => setDestino(e.target.value)}>
+                {destinos.map((x) => <option key={x.stock_id} value={x.stock_id}>{x.sucursal}</option>)}
+              </select>
+            </Campo>
+            <Campo etiqueta="Cantidad" error={tocado ? errores.cantidad : undefined} ayuda="Hasta 3 decimales.">
+              <input inputMode="decimal" autoFocus value={cantidad} onChange={(e) => setCantidad(e.target.value)} />
+            </Campo>
+            <Campo etiqueta="Motivo" error={tocado ? errores.motivo : undefined}>
+              <input value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+            </Campo>
+          </>
+        )}
+        <Mensajes error={error} />
+        <div className="action-row">
+          <button type="button" className="button" onClick={onCerrar}>Cancelar</button>
+          <button className="button primary" disabled={ocupado || destinos.length === 0}>{ocupado ? "Trasladando…" : "Confirmar traslado"}</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
 /* ------------------------------------------------------------------ UC9 stock */
 function ConsultaStock() {
   const { datos, error, recargar } = useCarga(() => Promise.all([repo.listarStock(), repo.listarSucursales(), repo.listarMateriales()]), []);
@@ -198,6 +259,7 @@ function ConsultaStock() {
                 s.sucursal_estado === "ACTIVA" ? (
                   <div className="action-row">
                     <button className="button" onClick={() => { setMensaje(""); setModal({ fila: s }); }}>Umbral</button>
+                    {s.cantidad > 0 && <button className="button" onClick={() => { setMensaje(""); setModal({ traslado: s }); }}>Trasladar</button>}
                     {s.bajo && <button className="button" onClick={() => iniciarCompra(s.sucursal_id, s.material_id)}>Reponer</button>}
                   </div>
                 ) : (
@@ -207,7 +269,15 @@ function ConsultaStock() {
           ]}
         />
       )}
-      {modal && (
+      {modal?.traslado && (
+        <TrasladarStock
+          fila={modal.traslado}
+          stock={stock ?? []}
+          onCerrar={() => setModal(null)}
+          onHecho={(t) => { setModal(null); setMensaje(t); recargar(); }}
+        />
+      )}
+      {modal && !modal.traslado && (
         <ConfigurarUmbral
           fila={modal.fila}
           sucursales={sucursales}
