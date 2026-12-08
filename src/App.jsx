@@ -8,6 +8,7 @@ import BrandPage from "./pages/BrandPage.jsx";
 import HomePage from "./pages/HomePage.jsx";
 import UserPage from "./pages/UserPage.jsx";
 import AuthPage from "./pages/AuthPage.jsx";
+import PersonalPage from "./pages/PersonalPage.jsx";
 import ConductorPage from "./pages/ConductorPage.jsx";
 import PedidosDinamita from "./pages/PedidosDinamita.jsx";
 import { CatalogoDinamita, ComprasCliente } from "./pages/DinamitaGestion.jsx";
@@ -40,7 +41,6 @@ export default function App() {
   if (route === "inicio") content = <HomePage />;
   else if (route === "iniciar-sesion") content = <AuthPage key="login" />;
   else if (route === "registro") content = <AuthPage key="register" register />;
-  else if (route === "admin") content = <Dashboard />;
   else if (route === "conductor")
     content = <RequireRole role="conductor"><ConductorPage /></RequireRole>;
   else if (route === "usuarios/entregas" && usaSupabase)
@@ -51,6 +51,7 @@ export default function App() {
     content = <CatalogoDinamita />;
   else if (route === "usuarios/compras" && usaSupabase)
     content = <ComprasCliente />;
+  else if (route === "usuarios/personal") content = <PersonalPage />;
   else if (groupKey === "usuarios" && route.split("/").length <= 2)
     content = <UserPage sectionKey={entityKey} />;
   else if (route === "logos") content = <BrandPage />;

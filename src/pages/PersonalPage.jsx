@@ -1,7 +1,7 @@
 import { useState } from "react";
 import Icon from "../components/Icon";
 import EmptyTable from "../components/EmptyTable";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../auth/AuthContext.jsx";
 
 const PUESTOS = [
   { idPuesto: 1, nombre: "Administrador", descripcion: "Gestion general del vivero", estado: "Activo" },
