@@ -14,6 +14,7 @@ import {
   validarMaterial,
   validarProveedor,
   validarSucursal,
+  validarTraslado,
   validarUmbral,
   aNumero,
 } from "./rules.js";
@@ -83,16 +84,84 @@ export function semilla() {
   };
 }
 
+/** Datos de demostración para el navegador: más sucursales, personal, proveedores, compras, stock,
+ * un traslado ya hecho y materiales bajo el umbral (para ver alertas). Las pruebas usan semilla(). */
+export function semillaDemo() {
+  const d = semilla();
+  const T1 = "2026-12-01T15:00:00.000Z";
+  d.sucursales.push(
+    { id: 3, codigo: "SUC-003", nombre: "Sucursal Sacaba", direccion: "Av. Villazón Km 6, Sacaba", telefono: "4723030", estado: "ACTIVA", fecha_registro: T1, fecha_baja: null },
+    { id: 4, codigo: "SUC-004", nombre: "Sucursal Tiquipaya", direccion: "Calle Bolívar #45, Tiquipaya", telefono: "4310404", estado: "ACTIVA", fecha_registro: T1, fecha_baja: null },
+    { id: 5, codigo: "SUC-005", nombre: "Sucursal Cala Cala (cerrada)", direccion: "Av. Oquendo #890, Cochabamba", telefono: "4505050", estado: "INACTIVA", fecha_registro: T0, fecha_baja: T1 },
+  );
+  d.empleados.push(
+    { id: 8, nombre: "Rosa Mamani Cori", documento: "1000010", telefono: "70000010", rol: "jardinero" },
+    { id: 9, nombre: "Carlos Poma Ledezma", documento: "1000011", telefono: "70000011", rol: "conductor" },
+    { id: 10, nombre: "Sofía Luna Paz", documento: "1000012", telefono: "70000012", rol: "supervisor" },
+    { id: 11, nombre: "Marco Gutiérrez Soto", documento: "1000013", telefono: "70000013", rol: "disenador" },
+    { id: 12, nombre: "Elvira Cori Rojas", documento: "1000014", telefono: "70000014", rol: "jardinero" },
+  );
+  d.asignaciones.push(
+    { id: 7, empleado_id: 10, sucursal_id: 3, puesto_id: 1, desde: T1, hasta: null },
+    { id: 8, empleado_id: 11, sucursal_id: 3, puesto_id: 3, desde: T1, hasta: null },
+    { id: 9, empleado_id: 12, sucursal_id: 3, puesto_id: 2, desde: T1, hasta: null },
+  );
+  d.materiales.push(
+    { id: 5, nombre: "Semillas de lechuga (sobre)", tipo: "Semilla", unidad: "sobre", descripcion: "", costo: 5, estado: "ACTIVO" },
+    { id: 6, nombre: "Fertilizante NPK (kg)", tipo: "Fertilizante", unidad: "kg", descripcion: "", costo: 22, estado: "ACTIVO" },
+    { id: 7, nombre: "Maceta plástica N.° 3", tipo: "Maceta", unidad: "unidad", descripcion: "", costo: 6, estado: "ACTIVO" },
+    { id: 8, nombre: "Manguera de riego 15 m", tipo: "Herramienta", unidad: "unidad", descripcion: "", costo: 45, estado: "ACTIVO" },
+  );
+  d.proveedores.push(
+    { id: 3, nombre: "Semillas Andinas Ltda.", contacto: "ventas@semillasandinas.bo · 4455566", estado: "ACTIVO", fecha_registro: T1, fecha_baja: null, registrado_por_nombre: "Administrador", materiales: [5] },
+    { id: 4, nombre: "Ferretería Agro Sur", contacto: "70855443", estado: "ACTIVO", fecha_registro: T1, fecha_baja: null, registrado_por_nombre: "Administrador", materiales: [6, 7, 8] },
+    { id: 5, nombre: "Insumos del Valle (antiguo)", contacto: "4400099", estado: "INACTIVO", fecha_registro: T0, fecha_baja: T1, registrado_por_nombre: "Administrador", materiales: [1] },
+  );
+  const existencias = [[5, 2, 1, 8], [6, 3, 1, 10], [7, 3, 3, 10], [8, 3, 5, 20], [9, 1, 5, 15], [10, 2, 6, 10], [11, 1, 6, 10], [12, 3, 7, 20], [13, 2, 2, 4]];
+  existencias.forEach(([id, sucursal_id, material_id, umbral]) => d.stock.push({ id, sucursal_id, material_id, umbral }));
+  // compra: [id, proveedor, sucursal, [[material, cantidad, precio, stock]]]
+  let linea = 10;
+  let mov = 10;
+  [
+    [3, 1, 2, [[1, 18, 35, 5], [2, 6, 60, 13]]],
+    [4, 1, 3, [[1, 30, 35, 6]]],
+    [5, 2, 3, [[3, 14, 12, 7]]],
+    [6, 3, 3, [[5, 12, 5, 8]]],
+    [7, 3, 1, [[5, 60, 5, 9]]],
+    [8, 4, 2, [[6, 25, 22, 10]]],
+    [9, 4, 1, [[6, 4, 22, 11]]],
+    [10, 4, 3, [[7, 50, 6, 12]]],
+  ].forEach(([id, proveedor_id, sucursal_id, items]) => {
+    d.compras.push({
+      id, proveedor_id, sucursal_id, usuario: "Administrador", fecha: T1, estado: "REGISTRADA",
+      items: items.map(([material_id, cantidad, precio_unitario]) => ({ id: linea++, material_id, cantidad, precio_unitario })),
+    });
+    items.forEach(([, cantidad, , stock_id]) =>
+      d.movimientos.push({ id: mov++, stock_id, tipo: "ENTRADA", cantidad, referencia: null, origen: "Compra", usuario: "Administrador", fecha: T1 }));
+  });
+  // UC13: un traslado ya registrado de 5 bolsas de tierra negra, Central -> Quillacollo
+  const salida = { id: mov++, stock_id: 1, tipo: "SALIDA", cantidad: -5, referencia: "Traslado #1 hacia Sucursal Quillacollo: Reparto inicial entre sucursales", origen: "Traslado", usuario: "Administrador", fecha: T1 };
+  const entrada = { id: mov++, stock_id: 5, tipo: "ENTRADA", cantidad: 5, referencia: "Traslado #1 desde Sucursal Central: Reparto inicial entre sucursales", origen: "Traslado", usuario: "Administrador", fecha: T1 };
+  d.movimientos.push(salida, entrada);
+  d.traslados = [{
+    id: 1, origen_stock_id: 1, destino_stock_id: 5, origen_sucursal_id: 1, destino_sucursal_id: 2, material_id: 1,
+    cantidad: 5, motivo: "Reparto inicial entre sucursales", clave: "demo-traslado-1", usuario: "Administrador", fecha: T1,
+    detalle: { salida_id: salida.id, entrada_id: entrada.id },
+  }];
+  return d;
+}
+
 export function createLocalRepo(storage = globalThis.localStorage) {
   let memoria = null;
   let actor = "Administrador";
+  const nueva = () => (storage ? semillaDemo() : semilla());
   const db = () => {
     if (memoria) return memoria;
     try {
       const raw = storage?.getItem(KEY);
-      memoria = raw ? JSON.parse(raw) : semilla();
+      memoria = raw ? JSON.parse(raw) : nueva();
     } catch {
-      memoria = semilla();
+      memoria = nueva();
     }
     return memoria;
   };
@@ -436,13 +505,56 @@ export function createLocalRepo(storage = globalThis.localStorage) {
       guardar();
     },
 
+    /** UC13: traslada stock entre dos existencias del mismo material en sucursales activas distintas.
+     * Todo o nada: se valida antes de escribir; repetir la misma clave no duplica el traslado. */
+    async trasladarStock(origenId, destinoId, cantidadTexto, motivo, clave = null) {
+      const d = db();
+      d.traslados ??= [];
+      fallar(validarTraslado({ cantidad: cantidadTexto, motivo }));
+      const valor = aNumero(cantidadTexto);
+      const texto = normalizar(motivo);
+      const previo = clave ? d.traslados.find((t) => t.clave === clave && t.usuario === actor) : null;
+      if (previo) {
+        if (previo.origen_stock_id === Number(origenId) && previo.destino_stock_id === Number(destinoId) && previo.cantidad === valor && previo.motivo === texto)
+          return { id: previo.id, repetido: true };
+        throw new ReglaError("La clave ya pertenece a otro traslado.");
+      }
+      const o = d.stock.find((x) => x.id === Number(origenId));
+      const de = d.stock.find((x) => x.id === Number(destinoId));
+      if (!o || !de || o.material_id !== de.material_id || o.sucursal_id === de.sucursal_id)
+        throw new ReglaError("Las existencias requieren el mismo producto y sucursales activas distintas.", "destino");
+      const so = sucursalActiva(d, o.sucursal_id);
+      const sd = sucursalActiva(d, de.sucursal_id);
+      if (valor > cantidad(d, o.id)) throw new ReglaError("La cantidad supera el stock de la sucursal de origen.", "cantidad");
+      const t = ahora();
+      const id0 = id(d);
+      const salida = { id: id(d), stock_id: o.id, tipo: "SALIDA", cantidad: -valor, referencia: `Traslado #${id0} hacia ${sd.nombre}: ${texto}`, origen: "Traslado", usuario: actor, fecha: t };
+      const entrada = { id: id(d), stock_id: de.id, tipo: "ENTRADA", cantidad: valor, referencia: `Traslado #${id0} desde ${so.nombre}: ${texto}`, origen: "Traslado", usuario: actor, fecha: t };
+      d.movimientos.push(salida, entrada);
+      const traslado = {
+        id: id0, origen_stock_id: o.id, destino_stock_id: de.id, origen_sucursal_id: so.id, destino_sucursal_id: sd.id,
+        material_id: o.material_id, cantidad: valor, motivo: texto, clave, usuario: actor, fecha: t,
+        detalle: { salida_id: salida.id, entrada_id: entrada.id },
+      };
+      d.traslados.push(traslado);
+      auditar(d, "TRASLADO", "traslado_stock", id0, { despues: traslado });
+      guardar();
+      return { id: id0, repetido: false };
+    },
+    async listarTraslados() {
+      const d = db();
+      return (d.traslados ?? [])
+        .map((t) => ({ ...copia(t), origen: sucursal(d, t.origen_sucursal_id)?.nombre, destino: sucursal(d, t.destino_sucursal_id)?.nombre, material: material(d, t.material_id)?.nombre }))
+        .sort((a, b) => b.fecha.localeCompare(a.fecha) || b.id - a.id);
+    },
+
     /* utilidades de prueba */
     async bitacora() {
       return copia(db().bitacora);
     },
     _db: () => db(),
     reiniciar() {
-      memoria = semilla();
+      memoria = nueva();
       guardar();
     },
   };

@@ -74,6 +74,16 @@ export function createSupabaseRepo(client) {
           precio_unitario: Number(String(it.precio_unitario).replace(",", ".")),
         })),
       }),
+    /* UC13: función registrar_traslado de vivero-db (idempotente por clave). */
+    trasladarStock: (origen, destino, cantidad, motivo, clave) =>
+      rpc("registrar_traslado", {
+        p_origen: Number(origen),
+        p_destino: Number(destino),
+        p_cantidad: Number(String(cantidad).replace(",", ".")),
+        p_motivo: motivo,
+        p_clave: clave ?? globalThis.crypto.randomUUID(),
+      }),
+    listarTraslados: async () => [],
     listarCompras: () => lista("mapache_listar_compras"),
     listarMovimientos: () => lista("mapache_listar_movimientos"),
     listarAlertas: () => lista("mapache_listar_alertas"),
