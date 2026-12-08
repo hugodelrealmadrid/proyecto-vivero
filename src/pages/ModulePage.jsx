@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Icon from "../components/Icon.jsx";
 import EmptyTable from "../components/EmptyTable.jsx";
 import { moduleComponents } from "../modules/registry.jsx";
@@ -40,7 +41,7 @@ export default function ModulePage({ group, entity }) {
       </div>
       {entity ? (
         <>
-          <nav className="page-tabs" aria-label="Secciones del módulo">
+          {group.key !== "plantas" && <nav className="page-tabs" aria-label="Secciones del módulo">
             {group.entities.map((e) => (
               <a
                 className={e.key === entity.key ? "active" : ""}
@@ -51,9 +52,11 @@ export default function ModulePage({ group, entity }) {
                 {e.name}
               </a>
             ))}
-          </nav>
+          </nav>}
           {CustomModule ? (
-            <CustomModule group={group} entity={entity} />
+            <Suspense fallback={<p role="status">Cargando módulo…</p>}>
+              <CustomModule group={group} entity={entity} />
+            </Suspense>
           ) : (
             <section className="section-panel">
               <div className="panel-heading">
@@ -81,7 +84,7 @@ export default function ModulePage({ group, entity }) {
             <article className="module-card" key={e.key}>
               <Icon name={group.icon} />
               <h2>{e.name}</h2>
-              <p>Sin registros</p>
+              <p>{group.key === "plantas" ? "Catálogo y gestión integrada" : "Sin registros"}</p>
               <a href={`#${group.key}/${e.key}`} className="button">
                 Abrir sección
               </a>

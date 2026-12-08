@@ -5,6 +5,7 @@
  * Sin un componente registrado se muestra la tabla vacía del diseño.
  * El equipo implementará aquí formularios, operaciones, API y permisos.
  */
+import { lazy } from "react";
 import Users from "./personal/Users.jsx";
 // Grupo Mapache · Gestión de sucursales (UC1-UC5)
 import Sucursales from "./sucursales/Sucursales.jsx";
@@ -15,11 +16,19 @@ import { Alertas, Materiales, Movimientos, Stock } from "./materiales/Inventario
 import PedidosDinamita from "../pages/PedidosDinamita.jsx";
 import { ClientesDinamita, IncidenciasDinamita, ReporteEntregas, VentasDinamita } from "../pages/DinamitaGestion.jsx";
 import { repo } from "./mapache/repo.js";
+const Plantas = lazy(() => import("./plantas/Plantas.jsx"));
 // Grupo Friends · Módulo 4 Tareas y Módulo 6 Paquetes (datos de prueba propios)
 import Tareas from "./friends/Tareas.jsx";
 import Paquetes from "./friends/Paquetes.jsx";
 
 export const moduleComponents = {
+  planta: Plantas,
+  lote_planta: Plantas,
+  actividad_cuidado: Plantas,
+  bajas_plantas: Plantas,
+  ordenes_plantas: Plantas,
+  reportes_plantas: Plantas,
+  resumen_plantas: Plantas,
   usuario: Users,
   sucursal: Sucursales,
   proveedor: Proveedores,
