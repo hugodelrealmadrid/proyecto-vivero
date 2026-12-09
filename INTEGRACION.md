@@ -4,7 +4,7 @@ La aplicación usa Supabase Auth cuando están configuradas las variables de .en
 
 Las migraciones de esta rama parten de la base Vivero RC2 aplicada hasta rc2_16_lotes_por_tipo. Los archivos rc2_17 a rc2_25 reflejan las migraciones ya aplicadas en vivero-db. Para este proyecto existente no volver a ejecutarlas. El archivo histórico supabase/mapache_vivero_db.sql queda como referencia del módulo Mapache; rc2_17 es la versión registrada para el despliegue. Una base vacía requiere antes el esquema base de Vivero.
 
-La migración `supabase/migrations/20261208120000_rc2_26_clientes_stock_pedidos.sql` añade la validación de CI/NIT y correo duplicados, el stock visible para clientes y el límite de pedidos según el disponible de la sucursal. Debe aplicarse sobre la base que ya tiene rc2_25 antes de usar estas pantallas. Los pedidos pendientes reducen el disponible mostrado; la aprobación sigue reservando los lotes mediante el flujo existente.
+La migración `supabase/migrations/20261209080000_dinamita_clientes_stock_pedidos.sql` añade la validación de CI/NIT y correo duplicados, el stock visible para clientes y el límite de pedidos según el disponible de la sucursal. Se aplicó en `vivero-db` el 9 de diciembre de 2026 desde SQL Editor, después de `rc2_28_friends_paquetes`. Como SQL Editor no registra el archivo en el historial de migraciones, la función nueva usa `create or replace` para admitir una aplicación posterior mediante el sistema de migraciones. Los pedidos pendientes reducen el disponible mostrado; la aprobación sigue reservando los lotes mediante el flujo existente. En la verificación, el stock físico disponible para plantas era 0, por lo que el catálogo del cliente no mostró unidades para pedir.
 
 ## Recorridos de demostración
 

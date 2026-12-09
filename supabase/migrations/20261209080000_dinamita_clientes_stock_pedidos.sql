@@ -1,9 +1,12 @@
--- RC2: identificadores únicos de clientes y disponibilidad visible antes del pedido.
+-- Dinamita: identificadores únicos de clientes y disponibilidad visible antes del pedido.
 do $$ begin
-  if not pg_try_advisory_xact_lock(hashtext('vivero_v7_rc2')) or
-    (select name from supabase_migrations.schema_migrations order by version desc limit 1)
-      is distinct from 'rc2_25_detalles_dinamita'
-  then raise exception 'RC2 cambió o está ocupado'; end if;
+  if not pg_try_advisory_xact_lock(hashtext('vivero_v7_rc2')) then
+    raise exception 'La base está ocupada con otra migración';
+  end if;
+  if to_regprocedure('public.dinamita_guardar_cliente(bigint,text,text,text,text,text)') is null or
+     to_regprocedure('public.dinamita_crear_pedido(bigint,jsonb,uuid)') is null then
+    raise exception 'Falta aplicar la integración Dinamita previa';
+  end if;
 end $$;
 
 create or replace function public.dinamita_guardar_cliente(
@@ -48,7 +51,7 @@ begin
   return resultado;
 end $$;
 
-create function public.dinamita_stock_cliente() returns jsonb
+create or replace function public.dinamita_stock_cliente() returns jsonb
 language sql stable security definer set search_path=pg_catalog as $$
   select coalesce(jsonb_agg(to_jsonb(x) order by x.sucursal_id,x.producto_id),'[]'::jsonb)
   from (
