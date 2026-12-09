@@ -66,11 +66,8 @@ language sql stable security definer set search_path=pg_catalog as $$
     join public.producto p on p.id=s.producto_id
     join public.sucursal su on su.id=s.sucursal_id
     left join lateral (
-      select sum(greatest(0,private.saldo(e.id) - coalesce((
-        select sum(r.cantidad-r.utilizada) from public.reserva_stock r
-        where r.existencia_id=e.id and r.estado='ACTIVA'
-          and (r.vencimiento is null or r.vencimiento>now())
-      ),0))) disponible
+      -- private.saldo ya descuenta las reservas activas.
+      select sum(greatest(0,private.saldo(e.id))) disponible
       from public.existencia e join public.planta_lote l on l.existencia_id=e.id
       where e.stock_id=s.id and l.estado='SALUDABLE'
     ) lotes on true
