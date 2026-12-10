@@ -192,6 +192,11 @@ export const modules = [
         "ID,Nombre,Usuario,Clave hash,Tipo,Estado,Creado en",
       ],
       [
+        "gestion_personal",
+        "Gestión de personal",
+        "Nombres,Apellidos,Documento,Teléfono,Puesto,Estado",
+      ],
+      [
         "empleado",
         "Empleados",
         "Usuario,Sucursal,Documento,Teléfono,Disponible,Fecha de ingreso,Fecha de baja,Motivo de baja",

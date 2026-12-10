@@ -1,0 +1,20 @@
+.personal-buscar input {
+  width: min(100%, 420px);
+  margin: 4px 0 16px;
+  padding: 10px 12px;
+  color: var(--text);
+  background: #10231d;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.personal-form select,
+.personal-form textarea {
+  width: 100%;
+  color: var(--text);
+  background: #10231d;
+  border: 1px solid #4c6b55;
+  border-radius: 9px;
+  padding: 12px 14px;
+}
+.personal-form textarea { resize: vertical; min-height: 84px; }
+dialog:has(.personal-form) { width: min(640px, 94vw); max-height: calc(100vh - 32px); overflow: auto; }

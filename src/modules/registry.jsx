@@ -7,6 +7,7 @@
  */
 import { lazy } from "react";
 import Users from "./personal/Users.jsx";
+import Personal from "./personal/Personal.jsx";
 // Grupo Mapache · Gestión de sucursales (UC1-UC5)
 import Sucursales from "./sucursales/Sucursales.jsx";
 // Grupo Mapache · Gestión de material y proveedores (UC6-UC12)
@@ -30,6 +31,7 @@ export const moduleComponents = {
   reportes_plantas: Plantas,
   resumen_plantas: Plantas,
   usuario: Users,
+  gestion_personal: Personal,
   sucursal: Sucursales,
   proveedor: Proveedores,
   compra: Compras,
